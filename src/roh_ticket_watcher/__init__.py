@@ -1,3 +1,3 @@
-"""Reusable, read-only ticket availability notifier for RBO productions."""
+"""Multi-theatre, strictly read-only ticket availability notifier."""
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"

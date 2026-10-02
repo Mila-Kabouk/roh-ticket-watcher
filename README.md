@@ -1,10 +1,46 @@
-# RBO Ticket Watcher
+# Multi-theatre Ticket Watcher
 
-A reusable, read-only Royal Ballet and Opera ticket availability notifier. One
-configuration can monitor multiple active productions in the same sweep.
+A reusable, read-only ticket availability notifier with independent RBO and
+Almeida providers. The RBO configuration can monitor multiple active
+productions in the same sweep; the Almeida provider currently monitors the
+public Golden Boy event card.
 
 The project performs availability checks only. It never reserves, selects,
 holds, baskets, checks out, or purchases a seat.
+
+## Almeida: Golden Boy
+
+The Almeida provider makes one non-following `GET` to the permitted public
+[`/whats-on/`](https://almeida.co.uk/whats-on/) listing. It identifies the
+Golden Boy card structurally, treating its disabled `Sold Out` control as
+unavailable and its official `Book Tickets` calendar link as potentially
+available. Missing, duplicated, malformed, conflicting, or unfamiliar markup
+is unknown: it logs a warning, retains state, and never produces an availability
+alert.
+
+Golden Boy's public Almeida event ID is `11278`. The Stage 1 provider never
+guesses ticketing production or performance IDs: it records them only if the
+public card exposes a normal URL matching
+`https://ticketing.almeida.co.uk/{production_id}/{performance_id}`. If several
+such links appear together, the notification includes all normal public links.
+An explicitly labelled Almeida For Free/under-25 performance, including the
+restricted 15 October 2026 performance, is excluded.
+
+The fallback reports an exact performance only when the public card itself
+provides a performance-specific link; otherwise it does not claim one. It never
+claims a seat, area, quantity, adjacency, or price. It can later be replaced by
+a separately authorized calendar-feed client without changing transition or
+notification logic. No admin feed, ticketing domain, booking link, seat map,
+session, basket, or reservation endpoint is requested.
+
+The future Stage 2 face-value ceiling is stored as £60, but Stage 1 never claims
+that a detected ticket meets it because the public card does not expose prices.
+At midnight Europe/London after 31 October 2026, the provider stops making HTTP
+requests while retaining its historical state file.
+
+Almeida state is independent at `data/almeida-state.json`. The first recognized
+result establishes a quiet baseline. Telegram is sent only on a later
+unavailable-to-available transition; returning to sold out arms a future alert.
 
 ## Current configuration
 
@@ -54,6 +90,7 @@ roh-ticket-watcher/
 ├── config.json                    # seats, productions, status, performances
 ├── data/                          # persistent state, created on first real run
 ├── src/roh_ticket_watcher/
+│   ├── almeida.py                 # public-page parser/client/state/watcher
 │   ├── client.py                  # exact read-only seat endpoint
 │   ├── discovery.py               # public production-page discovery
 │   ├── config.py                  # validated/atomic configuration changes
@@ -173,6 +210,20 @@ roh-ticket-watcher watch \
 `--sample-file` implies `--dry-run`: no Telegram message, state change, or RBO
 request occurs.
 
+Exercise the Almeida parser entirely offline:
+
+```bash
+roh-ticket-watcher watch-almeida \
+  --sample-file tests/fixtures/almeida_sold_out.html
+```
+
+One live read-only Almeida preview uses only the public listing and does not
+write state or send Telegram:
+
+```bash
+roh-ticket-watcher watch-almeida --dry-run --jitter-seconds 0
+```
+
 A live but still read-only availability preview is:
 
 ```bash
@@ -234,6 +285,15 @@ read-only sweep at minutes 7, 22, 37, and 52 of every hour. It can also be run
 manually from the repository's **Actions** tab. GitHub may start scheduled jobs
 slightly late during busy periods.
 
+The separate `.github/workflows/watch-almeida.yml` workflow combines three
+individually valid 10-minute schedules into a nominal 3/3/4-minute cadence and
+applies up to 20 seconds of runtime jitter. GitHub Actions can start scheduled
+jobs late, so this is not a guaranteed exact three-minute interval. It restores
+and saves only `data/almeida-state.json`. A `429` response stores and honours
+`Retry-After` (or a conservative 15-minute fallback); Almeida otherwise makes
+one request per run without an immediate retry. The RBO workflow, cadence,
+configuration, and `data/state.json` remain independent.
+
 Before enabling it, add these two repository secrets under **Settings → Secrets
 and variables → Actions**:
 
@@ -255,5 +315,6 @@ roh-ticket-watcher discover-production <official RBO production URL>
 roh-ticket-watcher add-production <official RBO production URL>
 roh-ticket-watcher set-production-status <slug> active|inactive
 roh-ticket-watcher watch [--dry-run] [--production SLUG] [--performance-id ID]
+roh-ticket-watcher watch-almeida [--dry-run] [--sample-file HTML]
 roh-ticket-watcher test-telegram
 ```

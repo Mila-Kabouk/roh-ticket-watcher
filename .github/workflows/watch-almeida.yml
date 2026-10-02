@@ -1,0 +1,57 @@
+name: Check Almeida Golden Boy availability
+
+on:
+  schedule:
+    # Three independently valid 10-minute schedules produce a respectful
+    # 3/3/4-minute cadence. Runtime jitter avoids a fixed request second.
+    - cron: "0,10,20,30,40,50 * * * *"
+    - cron: "3,13,23,33,43,53 * * * *"
+    - cron: "6,16,26,36,46,56 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: almeida-ticket-watcher
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check-availability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out the watcher
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Restore Almeida availability history
+        uses: actions/cache/restore@v4
+        with:
+          path: data/almeida-state.json
+          key: almeida-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            almeida-state-
+
+      - name: Install the watcher
+        run: python -m pip install --disable-pip-version-check .
+
+      - name: Check the permitted public Almeida listing
+        env:
+          ALMEIDA_JITTER_SECONDS: "20"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: roh-ticket-watcher watch-almeida
+
+      - name: Save Almeida availability history
+        if: ${{ always() && hashFiles('data/almeida-state.json') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: data/almeida-state.json
+          key: almeida-state-${{ github.run_id }}-${{ github.run_attempt }}

@@ -11,6 +11,13 @@ from typing import Any
 from dotenv import load_dotenv
 from filelock import FileLock, Timeout
 
+from .almeida import (
+    AlmeidaObservation,
+    AlmeidaPageClient,
+    AlmeidaStateStore,
+    AlmeidaWatcher,
+    parse_golden_boy_listing,
+)
 from .client import FetchError, RBOSeatClient, SafeStopError
 from .config import ConfigStore, ConfigurationError, env_float, env_int
 from .discovery import (
@@ -35,9 +42,17 @@ class SampleClient:
         return self.payload
 
 
+class SampleAlmeidaClient:
+    def __init__(self, observation: AlmeidaObservation) -> None:
+        self.observation = observation
+
+    def fetch(self) -> AlmeidaObservation:
+        return self.observation
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Reusable, read-only Royal Ballet and Opera ticket watcher"
+        description="Multi-theatre, strictly read-only ticket availability watcher"
     )
     parser.add_argument("--config", type=Path, default=Path("config.json"))
     parser.add_argument("--log-level", default=None)
@@ -50,6 +65,14 @@ def build_parser() -> argparse.ArgumentParser:
     watch.add_argument("--dry-run", action="store_true", help="Preview; no Telegram or state change")
     watch.add_argument("--sample-file", type=Path, help="Use offline seat JSON; implies --dry-run")
     watch.add_argument("--request-delay", type=float, default=None)
+
+    almeida = commands.add_parser(
+        "watch-almeida", help="Check the public Golden Boy event card once and exit"
+    )
+    almeida.add_argument("--state-file", type=Path, default=None)
+    almeida.add_argument("--dry-run", action="store_true", help="Preview; no Telegram or state change")
+    almeida.add_argument("--sample-file", type=Path, help="Use offline listing HTML; implies --dry-run")
+    almeida.add_argument("--jitter-seconds", type=float, default=None)
 
     discover = commands.add_parser(
         "discover-production", help="Display public performances; never change configuration"
@@ -79,6 +102,13 @@ def _load_sample(path: Path) -> Any:
         raise ConfigurationError(f"Sample file not found: {path}") from exc
     except json.JSONDecodeError as exc:
         raise ConfigurationError(f"Invalid sample JSON in {path}: {exc}") from exc
+
+
+def _load_sample_html(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (FileNotFoundError, OSError) as exc:
+        raise ConfigurationError(f"Cannot read sample HTML file {path}: {exc}") from exc
 
 
 def _network_settings() -> tuple[float, int]:
@@ -181,6 +211,73 @@ def _run_watch(args: argparse.Namespace, store: ConfigStore, timeout: float, ret
     return 1 if result.errors else 0
 
 
+def _run_almeida_watch(args: argparse.Namespace, timeout: float) -> int:
+    state_path = args.state_file or Path(
+        os.getenv("ALMEIDA_STATE_FILE", "data/almeida-state.json")
+    )
+    jitter = (
+        args.jitter_seconds
+        if args.jitter_seconds is not None
+        else env_float("ALMEIDA_JITTER_SECONDS", 20.0, 0.0)
+    )
+    if not math.isfinite(jitter) or jitter < 0 or jitter > 60:
+        raise ConfigurationError("Almeida jitter must be between 0 and 60 seconds")
+    retries = env_int("ALMEIDA_REQUEST_RETRIES", 1, 1, 3)
+    dry_run = args.dry_run or args.sample_file is not None
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "")
+    chat_id = os.getenv("TELEGRAM_CHAT_ID", "")
+    if not dry_run and (not token or not chat_id):
+        raise ConfigurationError(
+            "TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are required (or use --dry-run)"
+        )
+
+    state = AlmeidaStateStore(state_path)
+    if not dry_run:
+        state.load()
+    client = (
+        SampleAlmeidaClient(parse_golden_boy_listing(_load_sample_html(args.sample_file)))
+        if args.sample_file
+        else AlmeidaPageClient(
+            timeout_seconds=timeout,
+            retries=retries,
+            jitter_seconds=jitter,
+        )
+    )
+    notifier = None if dry_run else TelegramNotifier(token, chat_id, timeout_seconds=timeout)
+    watcher = AlmeidaWatcher(
+        client=client,
+        notifier=notifier,
+        state=state,
+        dry_run=dry_run,
+    )
+
+    if dry_run:
+        result = watcher.run()
+    else:
+        try:
+            state_path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise StateError(f"Cannot create state directory {state_path.parent}: {exc}") from exc
+        lock = FileLock(f"{state_path}.lock")
+        try:
+            with lock.acquire(timeout=0):
+                result = watcher.run()
+        except Timeout:
+            LOG.warning("Another Almeida check is already running; exiting without overlap")
+            return 0
+
+    LOG.info(
+        "Almeida check complete: checked=%d alerts=%d errors=%d safe_stop=%s",
+        result.checked,
+        result.alerts,
+        result.errors,
+        result.safe_stop,
+    )
+    if result.safe_stop:
+        return 2
+    return 1 if result.errors else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     load_dotenv()
     args = build_parser().parse_args(argv)
@@ -199,6 +296,8 @@ def main(argv: list[str] | None = None) -> int:
         timeout, retries = _network_settings()
         if args.command == "watch":
             return _run_watch(args, store, timeout, retries)
+        if args.command == "watch-almeida":
+            return _run_almeida_watch(args, timeout)
         if args.command == "discover-production":
             _run_discovery(args.url, timeout, retries)
             print("\nReview only: config.json was not changed.")

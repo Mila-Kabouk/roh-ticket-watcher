@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "roh-ticket-watcher"
-version = "2.0.0"
-description = "Reusable read-only Royal Ballet and Opera ticket availability notifier"
+version = "2.1.0"
+description = "Multi-theatre, read-only ticket availability notifier"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
