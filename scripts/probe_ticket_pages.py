@@ -1,5 +1,6 @@
 """One bounded, unsigned-in browser read. No seats selected or access checks bypassed."""
 import json
+import shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -12,7 +13,10 @@ def main():
     out = Path("browser-probe")
     out.mkdir(exist_ok=True)
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        chrome = shutil.which('google-chrome') or shutil.which('chromium')
+        if not chrome:
+            raise RuntimeError('No system Chrome installed on runner')
+        browser = p.chromium.launch(executable_path=chrome)
         context = browser.new_context(locale="en-GB", timezone_id="Europe/London")
         for name, url in URLS.items():
             page = context.new_page()
