@@ -1,0 +1,19 @@
+name: Diagnose public ticket API access
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/probe_public_ticket_apis.py
+      - .github/workflows/probe-public-apis.yml
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/probe_public_ticket_apis.py
