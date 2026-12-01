@@ -15,6 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+browser = ["playwright==1.57.0"]
 dev = [
   "pytest>=8,<9",
   "responses>=0.25,<1",
@@ -22,6 +23,7 @@ dev = [
 
 [project.scripts]
 roh-ticket-watcher = "roh_ticket_watcher.cli:main"
+theatre-browser-watcher = "roh_ticket_watcher.browser_watch:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

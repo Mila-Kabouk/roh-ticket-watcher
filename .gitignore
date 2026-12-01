@@ -12,3 +12,8 @@ data/*.json
 data/*.lock
 !data/.gitkeep
 
+
+# Local browser diagnostics and profiles must not be published.
+browser-probe/
+*.log
+.chrome-profile/

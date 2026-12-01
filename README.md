@@ -51,8 +51,8 @@ unavailable-to-available transition; returning to sold out arms a future alert.
 - an `active` flag for each production; and
 - each monitored performance's ISO date/time and performance ID.
 
-Manon (Kenneth MacMillan) is initially active with the 21 supplied public
-performance IDs. The 25 November Young RBO performance is not monitored.
+The RBO configuration now contains 14 Magic Flute and 28 Nutcracker performances.
+Completed Manon performances were removed on 1 December 2026.
 
 The shared seat selection is:
 
@@ -317,4 +317,71 @@ roh-ticket-watcher set-production-status <slug> active|inactive
 roh-ticket-watcher watch [--dry-run] [--production SLUG] [--performance-id ID]
 roh-ticket-watcher watch-almeida [--dry-run] [--sample-file HTML]
 roh-ticket-watcher test-telegram
+```
+
+## Local browser watcher: Soho and Young Vic (December 2026)
+
+GitHub-hosted Chrome was tested against both new providers and received Cloudflare
+403 challenges. No challenge bypass, stealth plugin, proxy, or copied browser
+cookies is used. The new checker runs on the Mac instead, using an isolated,
+unsigned-in window of the installed Chrome. It never accesses the user's Chrome
+profile or clicks any seat, best-ticket search, basket, or purchase control.
+
+`browser-watches.json` is the live configuration for the separate browser checker.
+Both requests are for two tickets, at most £80 per ticket. Adjacent/nearby seats
+are preferred, with other pairs explicitly marked separated. Weekday starts before
+17:00 London time are excluded; weekends allow matinees. Only future dates are
+checked. The £80 ceiling applies to the price shown on the seat map; possible
+additional fees are explicitly labelled unverified in alerts.
+
+Soho: dates and performance IDs are discovered from the public calendar controls.
+The checker reads the visible SVG map and the displayed price-colour legend,
+without selecting any seat. It requires an available pointer-marked seat and an
+unambiguous matching price. Coordinates prevent consecutive numbers across a
+large gap being incorrectly called adjacent. Unknown colours, ambiguous prices,
+changed markup, another calendar month, or incomplete checks produce an error,
+not a sold-out result. This run ends on 19 December 2026.
+
+Young Vic: the browser reads the public calendar response loaded by the Eurotrash
+page for event 111, including individual dates and official booking URLs. The
+remaining run ends on 9 January 2027. At setup all 41 future performances were
+SDO (sold out). The ticketing page redirects into a queue, so **price and pair
+validation is not yet supported for Eurotrash**. A suitable date becoming bookable
+produces an operational warning with its URL for manual checking, never a claim
+that two £80 tickets were found. Accessible-only or sold-out states are not
+ordinary ticket availability.
+
+Install on the Mac from a Python environment with python-dotenv installed:
+
+```bash
+python scripts/install_macos_browser_watcher.py --env-file /path/to/existing/.env
+```
+
+The installer copies only this checker and its configuration into
+`~/Library/Application Support/roh-ticket-watcher-browser`, creates a private
+virtual environment, stores only the two existing Telegram settings in a local
+mode-0600 `.env`, and installs the per-user LaunchAgent
+`uk.co.kabouk.theatre-browser-watcher`. Secrets and browser diagnostics must never
+be committed. The job starts at login and every 900 seconds while the Mac is
+awake in a logged-in graphical session. It cannot check while the Mac is off or
+asleep; Chrome windows may briefly appear. The RBO GitHub workflow remains
+independent. Avoid moving the installed runtime directory.
+
+Separate state and a process lock prevent overlapping checks and repeated alerts.
+A delivery failure retains old state for retry. A failed provider retains its
+previous successful availability state and sends an operational warning on an
+error transition; recovery also notifies. After a successful complete first run,
+a one-time setup confirmation is sent through the existing Telegram bot.
+Logs and state are local under the runtime's `logs/` and `data/` directories.
+
+To stop the local job:
+
+```bash
+launchctl bootout gui/$(id -u)/uk.co.kabouk.theatre-browser-watcher
+```
+
+For an unsigned preview with no Telegram or availability-state writes:
+
+```bash
+PYTHONPATH=src python -m roh_ticket_watcher.browser_watch --dry-run
 ```

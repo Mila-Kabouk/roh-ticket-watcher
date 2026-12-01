@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "requests": [
+    {
+      "slug": "virginia-woolf-sohoplace",
+      "provider": "nliven",
+      "name": "Who's Afraid of Virginia Woolf? \u2014 @sohoplace",
+      "url": "https://ticketing.sohoplace.org/shop/tickets/series/SPVWF01M/whos-afraid-of-virginia-woolf-2020502",
+      "enabled": true,
+      "quantity": 2,
+      "max_price_per_ticket_gbp": 80,
+      "weekday_earliest_hour": 17,
+      "weekends_allow_matinees": true,
+      "end_date": "2026-12-19",
+      "scope": "seat map prices and pair availability; proximity preferred, not required"
+    },
+    {
+      "slug": "eurotrash-young-vic",
+      "provider": "young-vic-calendar",
+      "name": "Eurotrash \u2014 Young Vic",
+      "url": "https://www.youngvic.org/whats-on/eurotrash/",
+      "enabled": true,
+      "quantity": 2,
+      "max_price_per_ticket_gbp": 80,
+      "weekday_earliest_hour": 17,
+      "weekends_allow_matinees": true,
+      "end_date": "2027-01-09",
+      "scope": "dated public calendar; booking availability change warns for manual verification, never a confirmed budget/pair alert"
+    }
+  ]
+}

@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "updated_on": "2026-12-01",
-  "purpose": "Pending monitoring requests; this file is NOT consumed by the current RBO/Almeida watchers and does not enable monitoring.",
-  "status": "pending_integration",
-  "blocker": "Direct automated requests to both supplied websites returned HTTP 403. Browser inspection showed sold-out states for Eurotrash and the examined Soho performances. Price/quantity/seat validation and a scheduled successful end-to-end run are still required.",
+  "purpose": "Original criteria, now implemented by the separate local browser checker configured in browser-watches.json. See README for provider limitations.",
+  "status": "local_browser_deployed",
+  "blocker": "GitHub-hosted Chrome receives Cloudflare 403 from both providers. Local Chrome on the Mac succeeds. Eurotrash supports dated calendar-change warnings only; ticketing queue currently prevents price/pair verification.",
   "requests": [
     {
       "slug": "eurotrash-young-vic",
       "name": "Eurotrash",
       "url": "https://www.youngvic.org/whats-on/eurotrash/",
-      "monitoring_enabled": false,
+      "monitoring_enabled": true,
       "quantity": 2,
       "max_price_per_ticket_gbp": 80,
       "max_pair_total_gbp": 160,
@@ -34,13 +34,14 @@
         ],
         "proximity_is_preference_not_requirement": true
       },
-      "booking_allowed": false
+      "booking_allowed": false,
+      "monitoring_scope": "dated calendar changes with manual price/pair verification"
     },
     {
       "slug": "virginia-woolf-sohoplace",
       "name": "Who's Afraid of Virginia Woolf?",
-      "url": "https://ticketing.sohoplace.org/shop/tickets/series/SPVWF01M/whos-afraid-of-virginia-woolf-2020535?promo=WEBWOOLF",
-      "monitoring_enabled": false,
+      "url": "https://ticketing.sohoplace.org/shop/tickets/series/SPVWF01M/whos-afraid-of-virginia-woolf-2020502",
+      "monitoring_enabled": true,
       "quantity": 2,
       "max_price_per_ticket_gbp": 80,
       "max_pair_total_gbp": 160,
@@ -65,7 +66,8 @@
         ],
         "proximity_is_preference_not_requirement": true
       },
-      "booking_allowed": false
+      "booking_allowed": false,
+      "monitoring_scope": "two-seat price and proximity checks on public nLiven map"
     }
   ]
 }

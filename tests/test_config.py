@@ -61,10 +61,10 @@ def test_store_adds_and_disables_without_python_edits(tmp_path: Path) -> None:
     assert loaded.productions[-1].active is False
 
 
-def test_migrated_manon_configuration_has_all_21_performances() -> None:
+def test_current_rbo_configuration_contains_only_remaining_productions() -> None:
     config_path = Path(__file__).parents[1] / "config.json"
     config = ConfigStore(config_path).load()
-    manon = config.productions[0]
-    assert manon.slug == "manon-kenneth-macmillan"
-    assert manon.active is True
-    assert len(manon.performances) == 21
+    assert {p.slug for p in config.productions} == {
+        "the-magic-flute-david-mcvicar", "the-nutcracker-peter-wright"
+    }
+    assert len(config.monitored_performances()) == 42
