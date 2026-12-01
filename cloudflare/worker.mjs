@@ -1,0 +1,144 @@
+const SOHO='https://ticketing.sohoplace.org';
+const YOUNG='https://www.youngvic.org';
+const HEADERS={'User-Agent':'roh-ticket-watcher/2.1 (read-only availability checker)','Accept':'application/json'};
+const STATE_KEY='theatre-state-v1';
+const tz=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+
+export function londonParts(value){const parts=Object.fromEntries(tz.formatToParts(new Date(value)).map(x=>[x.type,x.value]));return {...parts,date:`${parts.year}-${parts.month}-${parts.day}`};}
+export function eligible(start,now=Date.now()){
+ const d=new Date(/[Zz]|[+-]\d\d:\d\d$/.test(start)?start:start+'Z');
+ if(!Number.isFinite(d.getTime()))throw Error('Invalid performance date');
+ const p=londonParts(d);
+ return d.getTime()>now&&(['Sat','Sun'].includes(p.weekday)||Number(p.hour)>=17);
+}
+function amount(value){if(typeof value!=='number'||!Number.isFinite(value)||value<0)throw Error('Unknown ticket price');return Math.round(value*100);}
+export function pricedSeats(data,eventId){
+ if(data.eventId!==eventId||!Array.isArray(data.mapSeats)||!Array.isArray(data.priceMaps))throw Error('Unknown inventory format');
+ if(data.mapGASections?.length)throw Error('General admission requires a separate quantity check');
+ const prices=new Map();
+ for(const p of data.priceMaps){
+  if(p.requirePackagePurchase||p.hasPackages)continue;
+  const total=Math.max(amount(p.discountedDisplayPrice),amount(p.discountedPrice)+amount(p.feeTotal));
+  if(prices.has(p.priceKey)&&prices.get(p.priceKey)!==total)throw Error('Conflicting prices');
+  prices.set(p.priceKey,total);
+ }
+ const kill=new Set(data.killSeatKeys||[]),seen=new Set(),seats=[];
+ for(const s of data.mapSeats){
+  if(s.eventId!==eventId)throw Error('Inventory event mismatch');
+  if(s.isReserved!==false||s.isKill!==false||s.holdSubclassId!=null||s.adaType!=='None'||s.lockedPromotionIds?.length||s.packageIds?.length||kill.has(s.key))continue;
+  if(!prices.has(s.priceKey))throw Error('Available seat has no ordinary public price');
+  if(seen.has(s.key))throw Error('Duplicate seat');seen.add(s.key);
+  if(prices.get(s.priceKey)<=8000)seats.push({key:s.key,pence:prices.get(s.priceKey),alert:s.seatAlertId});
+ }
+ return data.orderTicketLimit!=null&&data.orderTicketLimit<2?[]:seats;
+}
+export function pair(seats,geometry){
+ const map=new Map(geometry.map(x=>[x[3],{x:Number(x[0]),y:Number(x[1]),group:x[4]}]));
+ let best=null;
+ for(let i=0;i<seats.length;i++)for(let j=i+1;j<seats.length;j++){
+  const a=seats[i],b=seats[j],pa=map.get(a.key),pb=map.get(b.key);
+  if(!pa||!pb)throw Error('Seat missing from public map');
+  const ma=a.key.match(/^(.*)-([^-]+)-(\d+)$/),mb=b.key.match(/^(.*)-([^-]+)-(\d+)$/);
+  if(!ma||!mb)throw Error('Unknown seat label');
+  const distance=Math.hypot(pa.x-pb.x,pa.y-pb.y);
+  if(!Number.isFinite(distance))throw Error('Invalid seat map');
+  const adjacent=ma[1]===mb[1]&&ma[2]===mb[2]&&pa.group===pb.group&&Math.abs(Number(ma[3])-Number(mb[3]))===1&&distance<=25;
+  const rank=adjacent?0:ma[1]===mb[1]&&distance<=40?1:2,total=a.pence+b.pence;
+  if(!best||rank<best.rank||(rank===best.rank&&(total<best.total||(total===best.total&&distance<best.distance))))best={seats:[a,b],rank,total,distance,proximity:['рядом по схеме','близко по схеме','раздельные места'][rank]};
+ }
+ return best;
+}
+async function jsonGet(url){
+ const r=await fetch(url,{headers:HEADERS,redirect:'manual',signal:AbortSignal.timeout(20000)});
+ if(!r.ok||!(r.headers.get('content-type')||'').includes('application/json')){await r.body?.cancel();throw Error(`Public data unavailable: HTTP ${r.status}`);}
+ return await r.json();
+}
+async function soho(now){
+ const local=londonParts(now);if(local.date>'2026-12-19')return {checked:0,skipped:0,matches:{},expired:true};
+ const query=new URLSearchParams({requestedTime:`${local.year}/${local.month}/01`,salesChannel:'Web',promoCode:''});
+ const calendar=await jsonGet(SOHO+'/api/consumer/events/v2/getbymonth/SPVWF01M?'+query);
+ if(!Array.isArray(calendar.events)||!calendar.events.length)throw Error('No public Soho calendar');
+ let checked=0,skipped=0,map=null;const matches={};
+ for(const event of calendar.events){
+  if(event.eventTemplateCode!=='SPVWF01M'||!Number.isInteger(event.id))throw Error('Wrong Soho production');
+  if(!eligible(event.localDate,now)||event.beforeOnSaleDate||event.isPresale){skipped++;continue;}
+  const inventory=await jsonGet(SOHO+'/api/consumer/eventinventory/'+event.id);
+  const seats=pricedSeats(inventory,event.id);checked++;
+  if(seats.length<2)continue;
+  const meta=await jsonGet(SOHO+'/api/events/'+event.id);
+  if(meta.ID!==event.id||meta.LocalDate!==event.localDate||meta.Venue?.IsoCurrencyCode!=='GBP'||meta.RequireRecaptcha||meta.HideFeesUntilCheckout)throw Error('Date/currency/final-price validation unavailable');
+  map ||= await jsonGet(SOHO+'/api/svg/svgdata/11515');
+  if(!Array.isArray(map))throw Error('Unknown public map');
+  const found=pair(seats,map);
+  if(found){const key=[event.id,...found.seats.map(x=>`${x.key}:${x.pence}`)].join('|');matches[key]={id:event.id,date:event.localDate,pair:found,url:SOHO+'/shop/tickets/series/SPVWF01M/'+event.urlSafeName};}
+ }
+ if(!checked)throw Error('No eligible Soho performances checked');
+ return {checked,skipped,matches,scope:'two tickets at most £80 each; stated seat-level fees included'};
+}
+export function youngResult(items,now){
+ if(!Array.isArray(items)||!items.length)throw Error('No public Young Vic calendar');
+ let checked=0,skipped=0;const returns={};
+ for(const item of items){
+  if(item.event_title!=='Eurotrash')throw Error('Wrong Young Vic production');
+  if(!eligible(item.start_datetime,now)){skipped++;continue;}
+  checked++;
+  if(item.status==='SDO'||item.status==='CAN')continue;
+  if(typeof item.status!=='string'||!/^https:\/\/tickets\.youngvic\.org\/events\//.test(item.booking_url||''))throw Error('Unknown Young Vic booking status');
+  returns[String(item.id)]={date:item.start_datetime,url:item.booking_url,status:item.status};
+ }
+ if(!checked)throw Error('No eligible Eurotrash performances checked');
+ return {checked,skipped,matches:{},returns,scope:'dated calendar; price and two-seat availability require manual verification'};
+}
+async function young(now){
+ if(londonParts(now).date>'2027-01-09')return {checked:0,skipped:0,matches:{},returns:{},expired:true};
+ const q=new URLSearchParams({limit:'1000',fields:'title,status,accessible_seating_available,booking_url,start_datetime,event_title',order:'start_datetime',child_of:'111'});
+ const data=await jsonGet(YOUNG+'/api/attendable/v1/instances/?'+q);
+ return youngResult(data.items,now);
+}
+async function telegram(env,message){
+ const r=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:message.slice(0,4000),disable_web_page_preview:true})});
+ if(!r.ok)throw Error('Telegram delivery failed: HTTP '+r.status);
+ const d=await r.json();if(!d.ok)throw Error('Telegram rejected notification');
+}
+function fmtPence(value){return '£'+(value/100).toFixed(2);}
+async function sweep(env,notify=false){
+ if(!env.STATE)throw Error('State storage not configured');
+ const now=Date.now();const canNotify=notify&&!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID);const state=await env.STATE.get(STATE_KEY,'json')||{providers:{}};
+ if(now-(state.attemptAt||0)<600000)return state; // Prevent public requests multiplying theatre checks.
+ state.attemptAt=now;
+ for(const [name,check] of [['soho',soho],['young',young]]){
+  const old=state.providers[name]||{};
+  try{
+   const result=await check(now);const notices=[];
+   for(const [key,m] of Object.entries(result.matches))if(!old.matches?.[key])notices.push(`🎟️ Who’s Afraid of Virginia Woolf?\n${m.date.replace('T',' ')} — Лондон\n${m.pair.seats.map(s=>`${s.key}: ${fmtPence(s.pence)}`).join('\n')}\n${m.pair.proximity}; сумма ${fmtPence(m.pair.total)}\n${m.url}`);
+   for(const [key,m] of Object.entries(result.returns||{}))if(!old.returns?.[key])notices.push(`🎭 Eurotrash: изменился статус подходящей даты — проверьте наличие\n${m.date.replace('T',' ')}\nЦена до £80 и наличие двух мест пока НЕ подтверждены — проверьте вручную.\n${m.url}`);
+   if(old.error)notices.push(`✅ Серверная проверка ${name==='soho'?'@sohoplace':'Eurotrash'} восстановлена.`);
+   if(canNotify&&notices.length)await telegram(env,notices.join('\n\n'));
+   // HTTP previews never consume notification transitions.
+   if(canNotify||!notices.length)state.providers[name]={...result,lastSuccess:new Date(now).toISOString()};
+   else state.providers[name]={...old,preview:result,lastPreview:new Date(now).toISOString()};
+  }catch(error){
+   const message=String(error.message||'Check failed').slice(0,250);
+   if(canNotify&&(old.error!==message||!old.healthNotified))await telegram(env,`⚠️ Серверная проверка ${name==='soho'?'@sohoplace':'Eurotrash'} не завершена. Отсутствие билетов не подтверждено.\n${message}`);
+   state.providers[name]={...old,error:message,healthNotified:canNotify,lastAttempt:new Date(now).toISOString()};
+  }
+ }
+ if(notify&&!state.announced&&env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID&&Object.values(state.providers).every(p=>!p.error)){
+  await telegram(env,'✅ Бесплатный серверный watcher запущен в Cloudflare. Проверки каждые 15 минут независимо от Mac.\n@sohoplace: 2 билета до £80 каждый, рядом/близко в приоритете.\nEurotrash: изменения по подходящим датам; цена и пара мест требуют ручной проверки.\nПн–пт с 17:00, выходные — любое время. Билеты не бронируются.');
+  state.announced=true;
+ }
+ state.updatedAt=new Date().toISOString();
+ await env.STATE.put(STATE_KEY,JSON.stringify(state));
+ return state;
+}
+export default {
+ async fetch(request,env){
+  const path=new URL(request.url).pathname;
+  if(request.method!=='GET'||!['/status','/check'].includes(path))return new Response('Theatre watcher. GET /status.',{status:404});
+  try{
+   const state=path==='/check'?await sweep(env,false):await env.STATE.get(STATE_KEY,'json');
+   return Response.json({platform:'Cloudflare Workers Free',intervalMinutes:15,telegramConfigured:!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID),state},{headers:{'Cache-Control':'no-store'}});
+  }catch(error){return Response.json({error:String(error.message||'Check failed')},{status:503});}
+ },
+ async scheduled(event,env,ctx){ctx.waitUntil(sweep(env,true));}
+};
