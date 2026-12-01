@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "updated_on": "2026-12-01",
+  "purpose": "Pending monitoring requests; this file is NOT consumed by the current RBO/Almeida watchers and does not enable monitoring.",
+  "status": "pending_integration",
+  "blocker": "Direct automated requests to both supplied websites returned HTTP 403. Browser inspection showed sold-out states for Eurotrash and the examined Soho performances. Price/quantity/seat validation and a scheduled successful end-to-end run are still required.",
+  "requests": [
+    {
+      "slug": "eurotrash-young-vic",
+      "name": "Eurotrash",
+      "url": "https://www.youngvic.org/whats-on/eurotrash/",
+      "monitoring_enabled": false,
+      "quantity": 2,
+      "max_price_per_ticket_gbp": 80,
+      "max_pair_total_gbp": 160,
+      "price_basis": "Include mandatory fees when available; do not label an unknown total as within budget",
+      "same_performance": true,
+      "timezone": "Europe/London",
+      "dates": {
+        "future_only": true,
+        "weekdays": {
+          "monday_to_friday": "evening only",
+          "earliest_local_start": "17:00",
+          "earliest_local_start_is_assumption": true
+        },
+        "weekends": "matinee or evening"
+      },
+      "seating": {
+        "required": "two available tickets for the same performance",
+        "preference_order": [
+          "adjacent",
+          "very close",
+          "other pair, clearly labelled as separated"
+        ],
+        "proximity_is_preference_not_requirement": true
+      },
+      "booking_allowed": false
+    },
+    {
+      "slug": "virginia-woolf-sohoplace",
+      "name": "Who's Afraid of Virginia Woolf?",
+      "url": "https://ticketing.sohoplace.org/shop/tickets/series/SPVWF01M/whos-afraid-of-virginia-woolf-2020535?promo=WEBWOOLF",
+      "monitoring_enabled": false,
+      "quantity": 2,
+      "max_price_per_ticket_gbp": 80,
+      "max_pair_total_gbp": 160,
+      "price_basis": "Include mandatory fees when available; do not label an unknown total as within budget",
+      "same_performance": true,
+      "timezone": "Europe/London",
+      "dates": {
+        "future_only": true,
+        "weekdays": {
+          "monday_to_friday": "evening only",
+          "earliest_local_start": "17:00",
+          "earliest_local_start_is_assumption": true
+        },
+        "weekends": "matinee or evening"
+      },
+      "seating": {
+        "required": "two available tickets for the same performance",
+        "preference_order": [
+          "adjacent",
+          "very close",
+          "other pair, clearly labelled as separated"
+        ],
+        "proximity_is_preference_not_requirement": true
+      },
+      "booking_allowed": false
+    }
+  ]
+}
