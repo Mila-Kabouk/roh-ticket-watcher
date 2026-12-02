@@ -1,0 +1,437 @@
+{
+  "instances": [
+    {
+      "isOnSale": true,
+      "planId": "15001AMKBTPKPRJBCVBMQKCKPSNVVCTJT",
+      "priceList": {
+        "id": "254704AJCJBSSDNNDHMKKVJCBPSDMCDGK"
+      },
+      "event": {
+        "id": "10601APSKMRRDLKDGKBKNPNLTDRGCSHLR"
+      },
+      "start": "2026-12-03T19:30:00",
+      "startUtc": "2026-12-03T19:30:00",
+      "startSellingAtWeb": "2026-04-23T11:30:00",
+      "startSellingAtWebUtc": "2026-04-23T10:30:00Z",
+      "stopSellingAtWeb": "2026-12-03T19:15:00",
+      "stopSellingAtWebUtc": "2026-12-03T19:15:00Z",
+      "webInstanceId": null,
+      "cancelled": false,
+      "id": "50616AQNHDJMDJBVRQMCVMQQPQSDNJRJV",
+      "hasBestAvailableOverlay": false,
+      "bestAvailableMode": "SeatSelectionOnly",
+      "showAllUnreservedAreas": false,
+      "attribute_IsOnPriorityBooking": true,
+      "attribute_PBDaysInAdvanceFriends": "1",
+      "attribute_PBDaysInAdvanceSoulMate": "3",
+      "attribute_ProjectName": "Main House Show - Eurotrash",
+      "attribute_Accessibility": "",
+      "attribute_Accessibility2": "",
+      "attribute_PerformanceInformation": "",
+      "attribute_PBDaysInAdvancePatron": ""
+    },
+    {
+      "isOnSale": true,
+      "planId": "15001AMKBTPKPRJBCVBMQKCKPSNVVCTJT",
+      "priceList": {
+        "id": "254704AJCJBSSDNNDHMKKVJCBPSDMCDGK"
+      },
+      "event": {
+        "id": "10601APSKMRRDLKDGKBKNPNLTDRGCSHLR"
+      },
+      "start": "2026-12-09T14:30:00",
+      "startUtc": "2026-12-09T14:30:00",
+      "startSellingAtWeb": "2026-04-23T11:30:00",
+      "startSellingAtWebUtc": "2026-04-23T10:30:00Z",
+      "stopSellingAtWeb": "2026-12-09T14:15:00",
+      "stopSellingAtWebUtc": "2026-12-09T14:15:00Z",
+      "webInstanceId": null,
+      "cancelled": false,
+      "id": "51206AVCLCRHHGPCNRJVNLQTMSRJMVVGV",
+      "hasBestAvailableOverlay": false,
+      "bestAvailableMode": "SeatSelectionOnly",
+      "showAllUnreservedAreas": false,
+      "attribute_IsOnPriorityBooking": true,
+      "attribute_PBDaysInAdvanceFriends": "1",
+      "attribute_PBDaysInAdvanceSoulMate": "3",
+      "attribute_ProjectName": "Main House Show - Eurotrash",
+      "attribute_Accessibility": "",
+      "attribute_Accessibility2": "",
+      "attribute_PerformanceInformation": "",
+      "attribute_PBDaysInAdvancePatron": ""
+    },
+    {
+      "isOnSale": true,
+      "planId": "15001AMKBTPKPRJBCVBMQKCKPSNVVCTJT",
+      "priceList": {
+        "id": "254704AJCJBSSDNNDHMKKVJCBPSDMCDGK"
+      },
+      "event": {
+        "id": "10601APSKMRRDLKDGKBKNPNLTDRGCSHLR"
+      },
+      "start": "2027-01-09T14:30:00",
+      "startUtc": "2027-01-09T14:30:00",
+      "startSellingAtWeb": "2026-04-23T11:30:00",
+      "startSellingAtWebUtc": "2026-04-23T10:30:00Z",
+      "stopSellingAtWeb": "2027-01-09T14:15:00",
+      "stopSellingAtWebUtc": "2027-01-09T14:15:00Z",
+      "webInstanceId": null,
+      "cancelled": false,
+      "id": "51606ABMDDKQTTHCDJPCPRRSBKHVJVDHT",
+      "hasBestAvailableOverlay": false,
+      "bestAvailableMode": "SeatSelectionOnly",
+      "showAllUnreservedAreas": false,
+      "attribute_IsOnPriorityBooking": true,
+      "attribute_PBDaysInAdvanceFriends": "1",
+      "attribute_PBDaysInAdvanceSoulMate": "3",
+      "attribute_ProjectName": "Main House Show - Eurotrash",
+      "attribute_Accessibility": "",
+      "attribute_Accessibility2": "",
+      "attribute_PerformanceInformation": "",
+      "attribute_PBDaysInAdvancePatron": ""
+    },
+    {
+      "isOnSale": true,
+      "planId": "15001AMKBTPKPRJBCVBMQKCKPSNVVCTJT",
+      "priceList": {
+        "id": "254704AJCJBSSDNNDHMKKVJCBPSDMCDGK"
+      },
+      "event": {
+        "id": "10601APSKMRRDLKDGKBKNPNLTDRGCSHLR"
+      },
+      "start": "2027-01-09T19:30:00",
+      "startUtc": "2027-01-09T19:30:00",
+      "startSellingAtWeb": "2026-04-23T11:30:00",
+      "startSellingAtWebUtc": "2026-04-23T10:30:00Z",
+      "stopSellingAtWeb": "2027-01-09T19:15:00",
+      "stopSellingAtWebUtc": "2027-01-09T19:15:00Z",
+      "webInstanceId": null,
+      "cancelled": false,
+      "id": "51418AVDNGPNRMSHBHGHMLDSDQCPLJGNC",
+      "hasBestAvailableOverlay": false,
+      "bestAvailableMode": "SeatSelectionOnly",
+      "showAllUnreservedAreas": false,
+      "attribute_IsOnPriorityBooking": true,
+      "attribute_PBDaysInAdvanceFriends": "1",
+      "attribute_PBDaysInAdvanceSoulMate": "3",
+      "attribute_ProjectName": "Main House Show - Eurotrash",
+      "attribute_Accessibility": "",
+      "attribute_Accessibility2": "",
+      "attribute_PerformanceInformation": "",
+      "attribute_PBDaysInAdvancePatron": ""
+    }
+  ],
+  "availability": {
+    "data": [
+      {
+        "eventInstanceId": "50616AQNHDJMDJBVRQMCVMQQPQSDNJRJV",
+        "start": "2026-12-03T19:30:00",
+        "startUtc": "2026-12-03T19:30:00Z",
+        "capacity": 552,
+        "startSellingForCustomer": "2026-04-23T11:30:00",
+        "startSellingForCustomerUtc": "2026-04-23T10:30:00Z",
+        "availability": [
+          {
+            "priceBand": "306ARJBCNRMNCBNKVHPDSCNKNTHLBBSJN",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "364ASCVPPDVKMNQMTJJBBVGJMSHKLNTNB",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "369ALKJMJJHJCQJKTSSQRRDQBMHPSVSKM",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "395AJGLVBKBRNNPQKBQCQSLCMKNKCQTCL",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "404ALTQJTMGRQHLVHMCJNCTMNSLVDVNGH",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          }
+        ]
+      },
+      {
+        "eventInstanceId": "51206AVCLCRHHGPCNRJVNLQTMSRJMVVGV",
+        "start": "2026-12-09T14:30:00",
+        "startUtc": "2026-12-09T14:30:00Z",
+        "capacity": 552,
+        "startSellingForCustomer": "2026-04-23T11:30:00",
+        "startSellingForCustomerUtc": "2026-04-23T10:30:00Z",
+        "availability": [
+          {
+            "priceBand": "306ARJBCNRMNCBNKVHPDSCNKNTHLBBSJN",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "386ATTLMSQQRVBSTGRGQDSKPJKJJMVVBT",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "395AJGLVBKBRNNPQKBQCQSLCMKNKCQTCL",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "404ALTQJTMGRQHLVHMCJNCTMNSLVDVNGH",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          }
+        ]
+      },
+      {
+        "eventInstanceId": "51418AVDNGPNRMSHBHGHMLDSDQCPLJGNC",
+        "start": "2027-01-09T19:30:00",
+        "startUtc": "2027-01-09T19:30:00Z",
+        "capacity": 552,
+        "startSellingForCustomer": "2026-04-23T11:30:00",
+        "startSellingForCustomerUtc": "2026-04-23T10:30:00Z",
+        "availability": [
+          {
+            "priceBand": "306ARJBCNRMNCBNKVHPDSCNKNTHLBBSJN",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "364ASCVPPDVKMNQMTJJBBVGJMSHKLNTNB",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "369ALKJMJJHJCQJKTSSQRRDQBMHPSVSKM",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "386ATTLMSQQRVBSTGRGQDSKPJKJJMVVBT",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "395AJGLVBKBRNNPQKBQCQSLCMKNKCQTCL",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "404ALTQJTMGRQHLVHMCJNCTMNSLVDVNGH",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "416AQKHNPRPVJDHCJCKGLTLKQQCQSLKJJ",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          }
+        ]
+      },
+      {
+        "eventInstanceId": "51606ABMDDKQTTHCDJPCPRRSBKHVJVDHT",
+        "start": "2027-01-09T14:30:00",
+        "startUtc": "2027-01-09T14:30:00Z",
+        "capacity": 552,
+        "startSellingForCustomer": "2026-04-23T11:30:00",
+        "startSellingForCustomerUtc": "2026-04-23T10:30:00Z",
+        "availability": [
+          {
+            "priceBand": "306ARJBCNRMNCBNKVHPDSCNKNTHLBBSJN",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "364ASCVPPDVKMNQMTJJBBVGJMSHKLNTNB",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "369ALKJMJJHJCQJKTSSQRRDQBMHPSVSKM",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "386ATTLMSQQRVBSTGRGQDSKPJKJJMVVBT",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "395AJGLVBKBRNNPQKBQCQSLCMKNKCQTCL",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "404ALTQJTMGRQHLVHMCJNCTMNSLVDVNGH",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          },
+          {
+            "priceBand": "416AQKHNPRPVJDHCJCKGLTLKQQCQSLKJJ",
+            "status": "Available",
+            "count": 0,
+            "ticketTypes": []
+          }
+        ]
+      }
+    ]
+  },
+  "prices": {
+    "prices": [
+      {
+        "isBandDefault": true,
+        "amount": 12,
+        "ticketType": {
+          "name": "Standard",
+          "id": "214ABVNGTTDBRGLDQHSDLDHCVSDNJNHMB"
+        },
+        "priceBand": {
+          "name": "Lucky Dip",
+          "hexCode": "#663300",
+          "id": "306ARJBCNRMNCBNKVHPDSCNKNTHLBBSJN"
+        },
+        "id": "331705ARQNPCSKKSQKDCMQLDJJKMVLSQN"
+      },
+      {
+        "isBandDefault": true,
+        "amount": 80,
+        "ticketType": {
+          "name": "Standard",
+          "id": "214ABVNGTTDBRGLDQHSDLDHCVSDNJNHMB"
+        },
+        "priceBand": {
+          "name": "Zone A",
+          "hexCode": "#FF00FF",
+          "id": "386ATTLMSQQRVBSTGRGQDSKPJKJJMVVBT"
+        },
+        "id": "331706APKSVJNPSHQKJCKGDBVCRSJVTMT"
+      },
+      {
+        "isBandDefault": true,
+        "amount": 65,
+        "ticketType": {
+          "name": "Standard",
+          "id": "214ABVNGTTDBRGLDQHSDLDHCVSDNJNHMB"
+        },
+        "priceBand": {
+          "name": "Zone B",
+          "hexCode": "#00CCFF",
+          "id": "395AJGLVBKBRNNPQKBQCQSLCMKNKCQTCL"
+        },
+        "id": "331707ALSSVPGNRTDNTRCKVNSTGDHGPLQ"
+      },
+      {
+        "isBandDefault": true,
+        "amount": 48,
+        "ticketType": {
+          "name": "Standard",
+          "id": "214ABVNGTTDBRGLDQHSDLDHCVSDNJNHMB"
+        },
+        "priceBand": {
+          "name": "Zone C",
+          "hexCode": "#009900",
+          "id": "404ALTQJTMGRQHLVHMCJNCTMNSLVDVNGH"
+        },
+        "id": "331708ALVTDTJGHLVRRRDJJNMDVNMGNHV"
+      },
+      {
+        "isBandDefault": true,
+        "amount": 25,
+        "ticketType": {
+          "name": "Standard",
+          "id": "214ABVNGTTDBRGLDQHSDLDHCVSDNJNHMB"
+        },
+        "priceBand": {
+          "name": "Zone D",
+          "hexCode": "#FF9900",
+          "id": "416AQKHNPRPVJDHCJCKGLTLKQQCQSLKJJ"
+        },
+        "id": "331709ATLCPGCRPGNDHMTDNHHMLQDGCTB"
+      },
+      {
+        "isBandDefault": false,
+        "amount": 65,
+        "ticketType": {
+          "name": "Wheelchair transfer - transfer to theatre seat",
+          "id": "245ANQBJTSPJBBDLRNBPCSRPLMDJHDTGC"
+        },
+        "priceBand": {
+          "name": "Wheelchair position",
+          "hexCode": "#0033FF",
+          "id": "369ALKJMJJHJCQJKTSSQRRDQBMHPSVSKM"
+        },
+        "id": "331710APJMNVQKNVHLHJTQSRHPJDKSRHT"
+      },
+      {
+        "isBandDefault": false,
+        "amount": 65,
+        "ticketType": {
+          "name": "Wheelchair user - stay in wheelchair",
+          "id": "246ANGMDLHLSRBLGQPVSVDCSKLMJKJQVB"
+        },
+        "priceBand": {
+          "name": "Wheelchair position",
+          "hexCode": "#0033FF",
+          "id": "369ALKJMJJHJCQJKTSSQRRDQBMHPSVSKM"
+        },
+        "id": "331712ATLDRLJCNDCCHMHBQVNRRBCHSCH"
+      },
+      {
+        "isBandDefault": true,
+        "amount": 65,
+        "ticketType": {
+          "name": "Wheelchair user companion",
+          "id": "247AGRDTHVPHRNCCSCQNVPQVQNPRRJVJK"
+        },
+        "priceBand": {
+          "name": "Wheelchair companion",
+          "hexCode": "#0033FF",
+          "id": "364ASCVPPDVKMNQMTJJBBVGJMSHKLNTNB"
+        },
+        "id": "331713ACTHMBGTBTJBLNHNDMQCQRQMPJJ"
+      },
+      {
+        "isBandDefault": true,
+        "amount": 65,
+        "ticketType": {
+          "name": "Click to select wheelchair seat preference",
+          "id": "2201AVBSMNJRLVSBVJRSDNQHLHDGPHDLD"
+        },
+        "priceBand": {
+          "name": "Wheelchair position",
+          "hexCode": "#0033FF",
+          "id": "369ALKJMJJHJCQJKTSSQRRDQBMHPSVSKM"
+        },
+        "id": "331697APKHNPMMMKHPJLHPVRGRHTVBJRT"
+      }
+    ],
+    "id": "254704AJCJBSSDNNDHMKKVJCBPSDMCDGK"
+  }
+}

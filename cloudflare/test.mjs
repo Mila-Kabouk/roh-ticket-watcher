@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import worker, {youngPublicResult} from './worker.mjs';
+
+const fixture=JSON.parse(fs.readFileSync(new URL('./fixtures/eurotrash-public.json',import.meta.url)));
+const now=Date.parse('2026-12-02T23:00:00Z');
+Date.now=()=>now;
+const noPrices=async()=>{throw Error('Sold out must not request prices');};
+const empty=await youngPublicResult(fixture.instances,fixture.availability,now,noPrices);
+assert.equal(empty.checked,3,'Both final-day shows must be checked');
+assert.equal(empty.skipped,1,'Weekday matinee must be excluded');
+assert.deepEqual(empty.returns,{});
+
+const incomplete=structuredClone(fixture.availability);
+incomplete.data.pop();
+await assert.rejects(youngPublicResult(fixture.instances,incomplete,now,noPrices),/Incomplete/);
+
+const positive=structuredClone(fixture.availability);
+const target=positive.data.find(x=>x.eventInstanceId===fixture.instances[0].id);
+const zoneB='395AJGLVBKBRNNPQKBQCQSLCMKNKCQTCL';
+target.availability.find(x=>x.priceBand===zoneB).count=2;
+const result=await youngPublicResult(fixture.instances,positive,now,async()=>fixture.prices);
+assert.equal(Object.keys(result.returns).length,1);
+assert.deepEqual(result.matches,{},'Unverified fees/proximity must never become a confirmed match');
+const expensive=structuredClone(fixture.prices);
+for(const p of expensive.prices)p.amount=81;
+assert.deepEqual((await youngPublicResult(fixture.instances,positive,now,async()=>expensive)).returns,{});
+
+const accessible=structuredClone(fixture.availability);
+accessible.data.find(x=>x.eventInstanceId===target.eventInstanceId).availability.find(x=>x.priceBand==='369ALKJMJJHJCQJKTSSQRRDQBMHPSVSKM').count=2;
+assert.deepEqual((await youngPublicResult(fixture.instances,accessible,now,async()=>fixture.prices)).returns,{},'Accessible-only inventory must not alert as ordinary availability');
+
+let calls=0,saved;
+globalThis.fetch=async url=>{
+ calls++;
+ if(String(url).includes('getbymonth'))return Response.json({events:Array.from({length:43},(_,i)=>({id:100+i,eventTemplateCode:'SPVWF01M',localDate:'2026-12-03T19:00:00'}))});
+ return Response.json({eventId:Number(String(url).split('/').pop()),mapSeats:[],priceMaps:[]});
+};
+const env={STATE:{async get(){return null},async put(_,value){saved=JSON.parse(value)}}};
+await worker.fetch(new Request('https://example.com/check'),env);
+assert.equal(calls,42,'Sweep must stay below the Free public subrequest allowance');
+assert.match(saved.providers.soho.error,/budget/);
+assert.match(saved.providers.young.error,/budget/);
+console.log('Eurotrash public API, complete dates, price/access exclusions and Free request budget: passed');

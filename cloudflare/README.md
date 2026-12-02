@@ -1,38 +1,58 @@
 # Free cloud theatre watcher
 
-Cloudflare Workers Free. No paid plan, browser service, proxy, CAPTCHA solver,
-reservation, or purchase call is required. Anonymous public theatre JSON
-endpoints return HTTP 200 here; GitHub-hosted requests received HTTP 403.
+Worker: https://theatre-ticket-watcher.ludmila-148.workers.dev/status
 
-Worker: `theatre-ticket-watcher.ludmila-148.workers.dev`
+## Deployment status, 2 December 2026
 
-- Scheduled handler: every 15 minutes, independent of the Mac.
-- `STATE` KV binding retains availability and notification history.
-- `GET /status`: last recorded results, no secrets.
-- `GET /check`: bounded preview, no Telegram. Repeated calls within ten minutes
-  return stored state rather than repeatedly querying theatres.
-- `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` must be encrypted runtime secrets;
-  never put their values in source, KV, Git, logs or browser-visible status.
-- Telegram is delivered only by scheduled checks. Errors retain prior state and
-  generate a distinct health warning, never an availability claim.
+The production Worker and its `*/15 * * * *` Cron Trigger are deployed on the
+verified Cloudflare Workers Free plan. No paid upgrade is enabled. `STATE` keeps
+history; both Telegram settings are encrypted runtime secrets. The temporary
+single-Worker deployment token was revoked and its local copy removed.
 
-Soho: 2 ordinary, unreserved, unlocked seats, each at most £80 including the
-seat-level fees disclosed by the public inventory. Package-only and accessible
-seats are excluded. Geometry from the public current-production SVG data ranks
-adjacent, nearby, then separated seats. Unknown prices or map data fail closed.
-Weekdays before 17:00 London time are excluded; weekends permit matinees.
-The run ends on 19 December 2026.
+At 22:46 UTC a production HTTP check completed both providers: 18 eligible Soho
+performances and 33 Eurotrash performances, without matches. At 23:00:47 UTC the
+first verified scheduled run checked Soho successfully, but Young Vic's website
+calendar returned HTTP 403. The resulting Telegram health warning was accepted
+by Telegram. This proves scheduled execution and server-side Telegram delivery,
+but **Eurotrash is not currently a healthy scheduled check**.
 
-Eurotrash: the public dated calendar is checked with the same date/time filter.
-A change from sold out triggers a clearly labelled manual-verification warning;
-price and a pair of seats are not yet verified because the ticketing site
-redirects into its normal queue. This run ends on 9 January 2027.
+The source in `worker.mjs` contains a tested fix using Young Vic's documented
+public Spektrix calendar, event-level availability and Standard price-list APIs
+at `book.youngvic.org/youngvic/api/v3`. It was uploaded at 23:17 UTC and is awaiting verification
+from a scheduled Cloudflare invocation. The existing browser fallback remains
+enabled pending a successful cloud cutover.
 
-There are around 96 scheduled invocations and 96 KV writes per day, within the
-account's verified Free allowances (100,000 requests and 1,000 KV writes/day).
-The code has fewer than 50 subrequests in a normal sweep. No upgrade is enabled.
-If the account plan changes later, re-check pricing before increasing usage.
+## Criteria and behavior
 
-The local Mac checker remains a temporary fallback until the cloud checks and
-Telegram delivery have both been verified. Disable that local job only after
-successful cutover to avoid duplicate notifications.
+- Soho requires two ordinary, unreserved, unlocked public seats, each at most
+  £80 including seat-level fees disclosed by its public inventory. Accessible,
+  package-only and locked seats are excluded. Public map geometry ranks adjacent,
+  nearby and separated pairs. Unknown prices or map data fail closed.
+- Both providers exclude weekdays before 17:00 London time; weekends allow
+  matinees. Only future performances are checked. Soho ends 19 December 2026;
+  Eurotrash ends 9 January 2027.
+- The prepared Eurotrash adapter validates the exact production, complete dated
+  inventory and at least two ordinary Standard seats with face prices at most
+  £80. Accessible-only seats and Lucky Dip are excluded. Final fees and proximity
+  are not verified, so it emits explicit manual-check warnings, never a confirmed
+  price/pair match. The final day's full range is included.
+- Repeated unchanged results do not repeat alerts. Failures retain prior state
+  and produce health warnings. HTTP previews do not consume alert transitions.
+- `GET /status` returns saved state; `GET /check` is a rate-limited read-only
+  preview without Telegram. Preview calls postpone another sweep for ten minutes.
+- `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` must never appear in source, KV,
+  repository history, logs or browser-visible status.
+- The prepared code caps public API requests at 42 per sweep, leaving room for
+  Telegram and state operations within the Free subrequest allowance. About 96
+  scheduled invocations and KV writes per day are below verified Free allowances.
+
+No seat selection, reservation, basket, payment, challenge bypass, copied browser
+cookies, proxy or paid browser service is used.
+
+Public API documentation: https://integrate.spektrix.com/docs/Availability
+
+Run the adapter and Free-budget regression tests with:
+
+```bash
+node cloudflare/test.mjs
+```

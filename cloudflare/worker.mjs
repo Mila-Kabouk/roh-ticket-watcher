@@ -1,5 +1,7 @@
 const SOHO='https://ticketing.sohoplace.org';
 const YOUNG='https://www.youngvic.org';
+const YOUNG_API='https://book.youngvic.org/youngvic/api/v3';
+const YOUNG_EVENT='10601APSKMRRDLKDGKBKNPNLTDRGCSHLR';
 const HEADERS={'User-Agent':'roh-ticket-watcher/2.1 (read-only availability checker)','Accept':'application/json'};
 const STATE_KEY='theatre-state-v1';
 const tz=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -48,26 +50,27 @@ export function pair(seats,geometry){
  }
  return best;
 }
-async function jsonGet(url){
+async function jsonGet(url,budget){
+ if(budget&&++budget.used>42)throw Error('Public request budget reached; check incomplete');
  const r=await fetch(url,{headers:HEADERS,redirect:'manual',signal:AbortSignal.timeout(20000)});
  if(!r.ok||!(r.headers.get('content-type')||'').includes('application/json')){await r.body?.cancel();throw Error(`Public data unavailable: HTTP ${r.status}`);}
  return await r.json();
 }
-async function soho(now){
+async function soho(now,budget){
  const local=londonParts(now);if(local.date>'2026-12-19')return {checked:0,skipped:0,matches:{},expired:true};
  const query=new URLSearchParams({requestedTime:`${local.year}/${local.month}/01`,salesChannel:'Web',promoCode:''});
- const calendar=await jsonGet(SOHO+'/api/consumer/events/v2/getbymonth/SPVWF01M?'+query);
+ const calendar=await jsonGet(SOHO+'/api/consumer/events/v2/getbymonth/SPVWF01M?'+query,budget);
  if(!Array.isArray(calendar.events)||!calendar.events.length)throw Error('No public Soho calendar');
  let checked=0,skipped=0,map=null;const matches={};
  for(const event of calendar.events){
   if(event.eventTemplateCode!=='SPVWF01M'||!Number.isInteger(event.id))throw Error('Wrong Soho production');
   if(!eligible(event.localDate,now)||event.beforeOnSaleDate||event.isPresale){skipped++;continue;}
-  const inventory=await jsonGet(SOHO+'/api/consumer/eventinventory/'+event.id);
+  const inventory=await jsonGet(SOHO+'/api/consumer/eventinventory/'+event.id,budget);
   const seats=pricedSeats(inventory,event.id);checked++;
   if(seats.length<2)continue;
-  const meta=await jsonGet(SOHO+'/api/events/'+event.id);
+  const meta=await jsonGet(SOHO+'/api/events/'+event.id,budget);
   if(meta.ID!==event.id||meta.LocalDate!==event.localDate||meta.Venue?.IsoCurrencyCode!=='GBP'||meta.RequireRecaptcha||meta.HideFeesUntilCheckout)throw Error('Date/currency/final-price validation unavailable');
-  map ||= await jsonGet(SOHO+'/api/svg/svgdata/11515');
+  map ||= await jsonGet(SOHO+'/api/svg/svgdata/11515',budget);
   if(!Array.isArray(map))throw Error('Unknown public map');
   const found=pair(seats,map);
   if(found){const key=[event.id,...found.seats.map(x=>`${x.key}:${x.pence}`)].join('|');matches[key]={id:event.id,date:event.localDate,pair:found,url:SOHO+'/shop/tickets/series/SPVWF01M/'+event.urlSafeName};}
@@ -89,11 +92,45 @@ export function youngResult(items,now){
  if(!checked)throw Error('No eligible Eurotrash performances checked');
  return {checked,skipped,matches:{},returns,scope:'dated calendar; price and two-seat availability require manual verification'};
 }
-async function young(now){
+async function young(now,budget){
  if(londonParts(now).date>'2027-01-09')return {checked:0,skipped:0,matches:{},returns:{},expired:true};
- const q=new URLSearchParams({limit:'1000',fields:'title,status,accessible_seating_available,booking_url,start_datetime,event_title',order:'start_datetime',child_of:'111'});
- const data=await jsonGet(YOUNG+'/api/attendable/v1/instances/?'+q);
- return youngResult(data.items,now);
+ const start=londonParts(now).date;
+ const instances=await jsonGet(YOUNG_API+'/events/'+YOUNG_EVENT+'/instances?'+new URLSearchParams({start_from:start}),budget);
+ // The API's upper date bound is midnight; include the entire final day.
+ const availability=await jsonGet(YOUNG_API+'/events/'+YOUNG_EVENT+'/availability?'+new URLSearchParams({start_from:start,start_to:'2027-01-10'}),budget);
+ return await youngPublicResult(instances,availability,now,async item=>jsonGet(YOUNG_API+'/instances/'+encodeURIComponent(item.id)+'/price-list',budget));
+}
+export async function youngPublicResult(instances,data,now,getPrices){
+ if(!Array.isArray(instances)||!instances.length||!Array.isArray(data.data))throw Error('No public Eurotrash ticketing calendar');
+ const rows=new Map();for(const row of data.data){if(rows.has(row.eventInstanceId))throw Error('Duplicate Eurotrash inventory');rows.set(row.eventInstanceId,row);}
+ let checked=0,skipped=0;const returns={},priceCache=new Map();
+ for(const item of instances){
+  if(item.event?.id!==YOUNG_EVENT||!/^\d+[A-Z]+$/.test(item.id||'')||item.attribute_ProjectName!=='Main House Show - Eurotrash')throw Error('Wrong Eurotrash ticketing production');
+  if(!eligible(item.startUtc,now)||item.start.slice(0,10)>'2027-01-09'||item.cancelled||!item.isOnSale){skipped++;continue;}
+  const row=rows.get(item.id);
+  if(!row||!Number.isInteger(row.capacity)||row.capacity<=0||!Array.isArray(row.availability)||new Date(row.startUtc).getTime()!==new Date(item.startUtc+'Z').getTime())throw Error('Incomplete Eurotrash inventory');
+  const counts=new Map();
+  for(const band of row.availability){
+   if(!Number.isInteger(band.count)||band.count<0||!['Available','Unavailable'].includes(band.status)||typeof band.priceBand!=='string')throw Error('Unknown Eurotrash availability');
+   if(band.status==='Available'){if(counts.has(band.priceBand))throw Error('Duplicate Eurotrash price band');counts.set(band.priceBand,band.count);}
+  }
+  checked++;
+  if([...counts.values()].reduce((a,b)=>a+b,0)<2)continue;
+  if(!item.priceList?.id)throw Error('Unknown Eurotrash price list');
+  let priceList=priceCache.get(item.priceList.id);if(!priceList){priceList=await getPrices(item);priceCache.set(item.priceList.id,priceList);}
+  if(priceList.id!==item.priceList.id||!Array.isArray(priceList.prices))throw Error('Wrong Eurotrash prices');
+  const ordinary=new Map();
+  for(const p of priceList.prices){
+   if(p.ticketType?.name!=='Standard'||p.isBandDefault!==true||!/^Zone [A-Z]$/.test(p.priceBand?.name||''))continue;
+   const pence=amount(p.amount);if(pence>8000)continue;
+   if(ordinary.has(p.priceBand.id)&&ordinary.get(p.priceBand.id)!==pence)throw Error('Ambiguous Eurotrash ordinary price');ordinary.set(p.priceBand.id,pence);
+  }
+  const bands=[...ordinary].filter(([id])=>counts.get(id)>0).map(([id,pence])=>({id,pence,count:counts.get(id)}));
+  const count=bands.reduce((n,b)=>n+b.count,0);
+  if(count>=2)returns[item.id]={date:item.start,status:'Standard seats available',available:count,bands,url:'https://tickets.youngvic.org/events/'+YOUNG_EVENT+'/'+item.id+'/'};
+ }
+ if(!checked)throw Error('No eligible Eurotrash performances checked');
+ return {checked,skipped,matches:{},returns,source:'official public Spektrix API',scope:'at least two ordinary Standard seats with face prices at most £80; total fees and proximity require manual verification'};
 }
 async function telegram(env,message){
  const r=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:message.slice(0,4000),disable_web_page_preview:true})});
@@ -106,10 +143,11 @@ async function sweep(env,notify=false){
  const now=Date.now();const canNotify=notify&&!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID);const state=await env.STATE.get(STATE_KEY,'json')||{providers:{}};
  if(now-(state.attemptAt||0)<600000)return state; // Prevent public requests multiplying theatre checks.
  state.attemptAt=now;
+ const requestBudget={used:0};
  for(const [name,check] of [['soho',soho],['young',young]]){
   const old=state.providers[name]||{};
   try{
-   const result=await check(now);const notices=[];
+   const result=await check(now,requestBudget);const notices=[];
    for(const [key,m] of Object.entries(result.matches))if(!old.matches?.[key])notices.push(`🎟️ Who’s Afraid of Virginia Woolf?\n${m.date.replace('T',' ')} — Лондон\n${m.pair.seats.map(s=>`${s.key}: ${fmtPence(s.pence)}`).join('\n')}\n${m.pair.proximity}; сумма ${fmtPence(m.pair.total)}\n${m.url}`);
    for(const [key,m] of Object.entries(result.returns||{}))if(!old.returns?.[key])notices.push(`🎭 Eurotrash: изменился статус подходящей даты — проверьте наличие\n${m.date.replace('T',' ')}\nЦена до £80 и наличие двух мест пока НЕ подтверждены — проверьте вручную.\n${m.url}`);
    if(old.error)notices.push(`✅ Серверная проверка ${name==='soho'?'@sohoplace':'Eurotrash'} восстановлена.`);

@@ -319,11 +319,43 @@ roh-ticket-watcher watch-almeida [--dry-run] [--sample-file HTML]
 roh-ticket-watcher test-telegram
 ```
 
-## Local browser watcher: Soho and Young Vic (December 2026)
+## Cloud server watcher: Soho and Young Vic (December 2026)
+
+The two new productions run on **Cloudflare Workers Free**, independently of the
+Mac. Production code is in `cloudflare/worker.mjs`; deployment details and the
+provider-specific limitations are in `cloudflare/README.md`. The saved production
+schedule is `*/15 * * * *`. Both Telegram settings are encrypted runtime secrets,
+and availability history is kept in the `STATE` KV binding.
+
+Read-only operational status:
+https://theatre-ticket-watcher.ludmila-148.workers.dev/status
+
+@sohoplace checks two ordinary public seats at most £80 each, including stated
+seat-level fees, and ranks adjacent/nearby pairs first. Weekdays before 17:00
+London time are excluded; weekend matinees are allowed. Eurotrash checks its
+dated public calendar using the same time filter. Its ticketing queue prevents
+verified price/pair checks, so calendar changes produce explicit manual-check
+warnings rather than confirmed £80/two-seat alerts.
+
+Deployment note (2 December, 23:00 UTC): Soho and server-side Telegram are verified.
+Eurotrash returned HTTP 403 in the scheduled invocation; the tested official
+Spektrix API fix in `cloudflare/worker.mjs` was uploaded at 23:17 UTC and awaits
+its first scheduled verification. See
+`cloudflare/README.md` for current status. The local fallback remains enabled.
+
+RBO remains a separate GitHub Actions workflow. Its configured 15-minute cadence
+is not guaranteed: the latest audited successful RBO sweep on 2 December 2026
+finished at 07:52 UTC and checked all 42 configured performances without errors
+or alerts. Actual schedule gaps have been much longer than 15 minutes.
+
+## Optional local browser fallback
+
+The following installation is only a local fallback. The cloud watcher above is
+the primary deployment; do not run both after the cloud cutover.
 
 GitHub-hosted Chrome was tested against both new providers and received Cloudflare
 403 challenges. No challenge bypass, stealth plugin, proxy, or copied browser
-cookies is used. The new checker runs on the Mac instead, using an isolated,
+cookies is used. The optional fallback runs on the Mac, using an isolated,
 unsigned-in window of the installed Chrome. It never accesses the user's Chrome
 profile or clicks any seat, best-ticket search, basket, or purchase control.
 
