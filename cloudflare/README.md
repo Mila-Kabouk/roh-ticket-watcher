@@ -2,25 +2,20 @@
 
 Worker: https://theatre-ticket-watcher.ludmila-148.workers.dev/status
 
-## Deployment status, 2 December 2026
+## Deployment status, 3 December 2026
 
-The production Worker and its `*/15 * * * *` Cron Trigger are deployed on the
-verified Cloudflare Workers Free plan. No paid upgrade is enabled. `STATE` keeps
-history; both Telegram settings are encrypted runtime secrets. The temporary
-single-Worker deployment token was revoked and its local copy removed.
+Production is verified on Cloudflare Workers Free ($0), with `*/15 * * * *`
+server scheduling, an existing `STATE` KV binding and encrypted Telegram secrets.
+The latest verified scheduled sweep started at **13:00:47 UTC on 3 December**
+and completed at 13:00:51: 18 Soho performances and 33 Eurotrash performances,
+without provider errors. Telegram accepted notifications; `announced` is true.
+The Mac fallback has been unloaded and persistently disabled after cutover.
 
-At 22:46 UTC a production HTTP check completed both providers: 18 eligible Soho
-performances and 33 Eurotrash performances, without matches. At 23:00:47 UTC the
-first verified scheduled run checked Soho successfully, but Young Vic's website
-calendar returned HTTP 403. The resulting Telegram health warning was accepted
-by Telegram. This proves scheduled execution and server-side Telegram delivery,
-but **Eurotrash is not currently a healthy scheduled check**.
-
-The source in `worker.mjs` contains a tested fix using Young Vic's documented
-public Spektrix calendar, event-level availability and Standard price-list APIs
-at `book.youngvic.org/youngvic/api/v3`. It was uploaded at 23:17 UTC and is awaiting verification
-from a scheduled Cloudflare invocation. The existing browser fallback remains
-enabled pending a successful cloud cutover.
+Young Vic's website calendar returned HTTP 403 from scheduled Cloudflare runs.
+The deployed fix uses its documented public Spektrix calendar, event availability
+and Standard price-list APIs. Final-day completeness and budget/access exclusions
+are tested. Soho pairing uses indexed adjacency and spatial buckets: full-map
+pairing improved from about 44 ms to about 1 ms in the local benchmark.
 
 ## Criteria and behavior
 
@@ -31,7 +26,7 @@ enabled pending a successful cloud cutover.
 - Both providers exclude weekdays before 17:00 London time; weekends allow
   matinees. Only future performances are checked. Soho ends 19 December 2026;
   Eurotrash ends 9 January 2027.
-- The prepared Eurotrash adapter validates the exact production, complete dated
+- The Eurotrash adapter validates the exact production, complete dated
   inventory and at least two ordinary Standard seats with face prices at most
   £80. Accessible-only seats and Lucky Dip are excluded. Final fees and proximity
   are not verified, so it emits explicit manual-check warnings, never a confirmed
@@ -42,7 +37,7 @@ enabled pending a successful cloud cutover.
   preview without Telegram. Preview calls postpone another sweep for ten minutes.
 - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` must never appear in source, KV,
   repository history, logs or browser-visible status.
-- The prepared code caps public API requests at 42 per sweep, leaving room for
+- The code caps public API requests at 42 per sweep, leaving room for
   Telegram and state operations within the Free subrequest allowance. About 96
   scheduled invocations and KV writes per day are below verified Free allowances.
 

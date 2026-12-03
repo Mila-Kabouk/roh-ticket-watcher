@@ -337,11 +337,12 @@ dated public calendar using the same time filter. Its ticketing queue prevents
 verified price/pair checks, so calendar changes produce explicit manual-check
 warnings rather than confirmed £80/two-seat alerts.
 
-Deployment note (2 December, 23:00 UTC): Soho and server-side Telegram are verified.
-Eurotrash returned HTTP 403 in the scheduled invocation; the tested official
-Spektrix API fix in `cloudflare/worker.mjs` was uploaded at 23:17 UTC and awaits
-its first scheduled verification. See
-`cloudflare/README.md` for current status. The local fallback remains enabled.
+Deployment verified on 3 December 2026 at 13:00 UTC: both cloud providers
+completed without errors (18 Soho and 33 Eurotrash performances), and Telegram
+accepted notifications. Eurotrash uses the official public Spektrix API because
+its website calendar returned HTTP 403 in scheduled Cloudflare invocations.
+Its ordinary-seat counts and face prices are checked; final fees and proximity
+remain explicitly unverified. The Mac fallback is now persistently disabled.
 
 RBO remains a separate GitHub Actions workflow. Its configured 15-minute cadence
 is not guaranteed: the latest audited successful RBO sweep on 2 December 2026

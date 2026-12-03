@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import worker, {youngPublicResult} from './worker.mjs';
+import worker, {youngPublicResult,pair} from './worker.mjs';
+
+const geometry=[[0,0,0,'Floor-A-1',1],[10,0,0,'Floor-A-2',1],[100,0,0,'Floor-B-1',1],[120,0,0,'Floor-C-1',2]];
+const seats=geometry.map(x=>({key:x[3],pence:x[3].includes('-A-')?7000:2000}));
+assert.equal(pair(seats,geometry).rank,0,'Adjacent pair takes priority over cheaper separated seats');
+assert.equal(pair(seats.slice(2),geometry).rank,1,'Nearby seats in different rows are eligible');
+const aisle=structuredClone(geometry);aisle[1][4]=2;
+assert.equal(pair(seats.slice(0,2),aisle).rank,1,'Aisle groups must not be called adjacent');
+const gap=structuredClone(geometry);gap[1][0]=100;
+assert.equal(pair(seats.slice(0,2),gap).rank,2,'Consecutive numbers across a large gap are separated');
 
 const fixture=JSON.parse(fs.readFileSync(new URL('./fixtures/eurotrash-public.json',import.meta.url)));
 const now=Date.parse('2026-12-02T23:00:00Z');

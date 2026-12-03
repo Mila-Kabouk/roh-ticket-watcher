@@ -36,19 +36,40 @@ export function pricedSeats(data,eventId){
 }
 export function pair(seats,geometry){
  const map=new Map(geometry.map(x=>[x[3],{x:Number(x[0]),y:Number(x[1]),group:x[4]}]));
+ const labels=new Map(),points=seats.map((seat,index)=>{
+  const point=map.get(seat.key),m=seat.key.match(/^(.*)-([^-]+)-(\d+)$/);
+  if(!point||!m||!Number.isFinite(point.x)||!Number.isFinite(point.y))throw Error('Unknown seat label or public map');
+  const label=m[1]+'\0'+m[2]+'\0'+Number(m[3]);
+  if(labels.has(label))throw Error('Ambiguous seat numbering');labels.set(label,index);
+  return {...point,section:m[1],row:m[2],number:Number(m[3])};
+ });
  let best=null;
- for(let i=0;i<seats.length;i++)for(let j=i+1;j<seats.length;j++){
-  const a=seats[i],b=seats[j],pa=map.get(a.key),pb=map.get(b.key);
-  if(!pa||!pb)throw Error('Seat missing from public map');
-  const ma=a.key.match(/^(.*)-([^-]+)-(\d+)$/),mb=b.key.match(/^(.*)-([^-]+)-(\d+)$/);
-  if(!ma||!mb)throw Error('Unknown seat label');
-  const distance=Math.hypot(pa.x-pb.x,pa.y-pb.y);
-  if(!Number.isFinite(distance))throw Error('Invalid seat map');
-  const adjacent=ma[1]===mb[1]&&ma[2]===mb[2]&&pa.group===pb.group&&Math.abs(Number(ma[3])-Number(mb[3]))===1&&distance<=25;
-  const rank=adjacent?0:ma[1]===mb[1]&&distance<=40?1:2,total=a.pence+b.pence;
-  if(!best||rank<best.rank||(rank===best.rank&&(total<best.total||(total===best.total&&distance<best.distance))))best={seats:[a,b],rank,total,distance,proximity:['рядом по схеме','близко по схеме','раздельные места'][rank]};
+ function consider(i,j,rank,d2){
+  if(i>j)[i,j]=[j,i];const total=seats[i].pence+seats[j].pence;
+  if(!best||rank<best.rank||(rank===best.rank&&(total<best.total||(total===best.total&&(d2<best.d2||(d2===best.d2&&(i<best.i||(i===best.i&&j<best.j))))))))best={i,j,rank,total,d2};
  }
- return best;
+ // Find adjacent seats in linear time before considering any separated pairs.
+ for(let i=0;i<points.length;i++){
+  const p=points[i],j=labels.get(p.section+'\0'+p.row+'\0'+(p.number+1));
+  if(j===undefined)continue;const q=points[j],d2=(p.x-q.x)**2+(p.y-q.y)**2;
+  if(p.group===q.group&&d2<=625)consider(i,j,0,d2);
+ }
+ if(!best){
+  const buckets=new Map();
+  for(let i=0;i<points.length;i++){
+   const p=points[i],x=Math.floor(p.x/40),y=Math.floor(p.y/40);
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const j of buckets.get(p.section+'\0'+(x+dx)+'\0'+(y+dy))||[]){
+    const q=points[j],d2=(p.x-q.x)**2+(p.y-q.y)**2;if(d2<=1600)consider(i,j,1,d2);
+   }
+   const key=p.section+'\0'+x+'\0'+y;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(i);
+  }
+ }
+ if(!best)for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+  const p=points[i],q=points[j],d2=(p.x-q.x)**2+(p.y-q.y)**2;
+  consider(i,j,2,d2);
+ }
+ if(!best)return null;
+ return {seats:[seats[best.i],seats[best.j]],rank:best.rank,total:best.total,distance:Math.sqrt(best.d2),proximity:['рядом по схеме','близко по схеме','раздельные места'][best.rank]};
 }
 async function jsonGet(url,budget){
  if(budget&&++budget.used>42)throw Error('Public request budget reached; check incomplete');
