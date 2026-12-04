@@ -1,3 +1,4 @@
+import {rohSweep,rohStatus,ROH_CRON} from './roh.mjs';
 const SOHO='https://ticketing.sohoplace.org';
 const YOUNG='https://www.youngvic.org';
 const YOUNG_API='https://book.youngvic.org/youngvic/api/v3';
@@ -196,8 +197,11 @@ export default {
   if(request.method!=='GET'||!['/status','/check'].includes(path))return new Response('Theatre watcher. GET /status.',{status:404});
   try{
    const state=path==='/check'?await sweep(env,false):await env.STATE.get(STATE_KEY,'json');
-   return Response.json({platform:'Cloudflare Workers Free',intervalMinutes:15,telegramConfigured:!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID),state},{headers:{'Cache-Control':'no-store'}});
+   return Response.json({platform:'Cloudflare Workers Free',intervalMinutes:15,telegramConfigured:!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID),state,roh:await rohStatus(env)},{headers:{'Cache-Control':'no-store'}});
   }catch(error){return Response.json({error:String(error.message||'Check failed')},{status:503});}
  },
- async scheduled(event,env,ctx){ctx.waitUntil(sweep(env,true));}
+ async scheduled(event,env,ctx){
+  if(event.cron===ROH_CRON)ctx.waitUntil(rohSweep(env,{scheduledTime:event.scheduledTime,send:message=>telegram(env,message)}));
+  else ctx.waitUntil(sweep(env,true));
+ }
 };

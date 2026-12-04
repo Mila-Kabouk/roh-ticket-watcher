@@ -4,6 +4,6 @@
   "compatibility_date": "2026-12-01",
   "account_id": "14894c9cc8204377b406b05c2b6d1f69",
   "workers_dev": true,
-  "triggers": {"crons": ["*/15 * * * *"]},
+  "triggers": {"crons": ["*/15 * * * *", "*/2 * * * *"]},
   "kv_namespaces": [{"binding": "STATE", "id": "b427984c04b94298befcac3c5b9f724f"}]
 }
