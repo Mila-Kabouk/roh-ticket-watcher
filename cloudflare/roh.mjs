@@ -3,28 +3,29 @@ export const ROH_CONFIG={"version":1,"seat_selection":{"screen_id":2,"rows":{"A"
 
 export const ROH_CRON='*/2 * * * *';
 export const ROH_STATE='roh-state-v1';
-const ROH_STEP=120000, ROH_BATCH=6;
+const ROH_STEP=120000, ROH_BATCH=5;
 const ROH_TARGETS=ROH_CONFIG.productions.filter(p=>p.active).flatMap(p=>p.performances.map(t=>({...t,name:p.name,slug:p.slug})));
 const ROH_SHARDS=Math.ceil(ROH_TARGETS.length/ROH_BATCH);
 const ROH_REQUESTED=new Set(Object.entries(ROH_CONFIG.seat_selection.rows).flatMap(([row,ranges])=>ranges.flatMap(([a,b])=>Array.from({length:b-a+1},(_,i)=>row+':'+(a+i)))));
-const ROH_CHALLENGE=/captcha|queue-it|waiting room|interstitial|access denied|authentication required|login required|cf-chl-/i;
 export function rohBatch(time){const shard=Math.floor(time/ROH_STEP)%ROH_SHARDS;return ROH_TARGETS.slice(shard*ROH_BATCH,(shard+1)*ROH_BATCH).filter(t=>Date.parse(t.datetime)>time);}
 function rohInt(value){return typeof value==='number'&&Number.isInteger(value)?value:typeof value==='string'&&/^[+-]?\d+$/.test(value.trim())?Number(value):null;}
 export function rohSeats(payload){
  // The live endpoint returns a flat authoritative seat array. Fail closed if it changes.
  if(!Array.isArray(payload)||!payload.length)throw Error('Unknown ROH seat format');
- const observed={},available=[];let recognized=0;
+ const observed={},available=[];
  for(const s of payload){
-  if(!s||!Object.hasOwn(s,'ScreenId')||!Object.hasOwn(s,'SeatRow')||!Object.hasOwn(s,'SeatNumber')||!Object.hasOwn(s,'SeatStatusId'))continue;
-  recognized++;
-  if(rohInt(s.ScreenId)!==ROH_CONFIG.seat_selection.screen_id||typeof s.SeatRow!=='string')continue;
+  // Reject interstitial/error objects, then skip other screens before parsing
+  // their unused seat fields. Most of the 2,342 live records are other screens.
+  if(!s||typeof s!=='object'||s.ScreenId==null)throw Object.assign(Error('Unknown ROH record; stopping safely'),{safeStop:true});
+  const screen=typeof s.ScreenId==='number'?s.ScreenId:rohInt(s.ScreenId);
+  if(screen!==ROH_CONFIG.seat_selection.screen_id||typeof s.SeatRow!=='string')continue;
   const key=s.SeatRow.trim().toUpperCase()+':'+rohInt(s.SeatNumber);if(!ROH_REQUESTED.has(key))continue;
   const status=rohInt(s.SeatStatusId);
   if(status===null)throw Error('Invalid ROH requested seat status; availability unknown');
   if(Object.hasOwn(observed,key)&&observed[key]!==status)throw Error('Conflicting ROH seat statuses');
   observed[key]=status;
  }
- if(!recognized||!Object.keys(observed).length)throw Error('ROH requested seats not recognized; availability unknown');
+ if(!Object.keys(observed).length)throw Error('ROH requested seats not recognized; availability unknown');
  for(const [key,status] of Object.entries(observed))if(status===0)available.push(key);
  return {available:available.sort(),observed:Object.keys(observed)};
 }
@@ -39,9 +40,10 @@ export async function rohFetch(id,get=fetch){
  }
  if(!r.ok){await r.body?.cancel();throw Error('ROH HTTP '+r.status);}
  if(!(r.headers.get('content-type')||'').includes('json')){await r.body?.cancel();throw Object.assign(Error('ROH returned non-JSON; stopping safely'),{safeStop:true});}
- const text=await r.text();
- if(ROH_CHALLENGE.test(text.slice(0,50000)))throw Object.assign(Error('ROH queue/challenge detected; stopping safely'),{safeStop:true});
- let data;try{data=JSON.parse(text);}catch{throw Error('ROH invalid JSON');}
+ // Native JSON decoding avoids materializing and rescanning the entire text.
+ // HTML, redirected responses and JSON error/challenge objects fail closed.
+ let data;try{data=await r.json();}catch{throw Error('ROH invalid JSON');}
+ if(!Array.isArray(data))throw Object.assign(Error('Unknown ROH seat format; stopping safely'),{safeStop:true});
  return rohSeats(data);
 }
 export function rohMessage(target,newSeats,current){
@@ -56,7 +58,7 @@ export async function rohStatus(env,now=Date.now()){
   const targets=p.performances.filter(t=>Date.parse(t.datetime)>now),entries=targets.map(t=>state.performances?.[t.id]);
   const times=entries.map(x=>x?.lastSuccess).filter(Boolean);
   const lastSuccess=times.length===targets.length&&times.length?times.sort()[0]:null;
-  return {name:p.name,expected:targets.length,checked:times.length,lastSuccess,stale:targets.length>0&&(!lastSuccess||now-Date.parse(lastSuccess)>18*60000),errors:targets.filter((t,i)=>entries[i]?.error).map((t,i)=>({id:t.id,error:state.performances[t.id].error})),available:targets.flatMap(t=>(state.performances?.[t.id]?.available||[]).length?[{id:t.id,date:t.datetime,seats:state.performances[t.id].available}]:[])};
+  return {name:p.name,expected:targets.length,checked:times.length,lastSuccess,stale:targets.length>0&&(!lastSuccess||now-Date.parse(lastSuccess)>(ROH_SHARDS*2+4)*60000),errors:targets.filter((t,i)=>entries[i]?.error).map((t,i)=>({id:t.id,error:state.performances[t.id].error})),available:targets.flatMap(t=>(state.performances?.[t.id]?.available||[]).length?[{id:t.id,date:t.datetime,seats:state.performances[t.id].available}]:[])};
  });
  return {configured:true,active:true,intervalMinutes:ROH_SHARDS*2,productions,state};
 }
@@ -83,7 +85,8 @@ export async function rohSweep(env,{scheduledTime=Date.now(),send,get=fetch,slee
    if(error.safeStop){state.pauseUntil=now+Math.max(3600000,error.retryAfterMs||0);break;}
   }
  }
- if(!old.announced&&checked&&!errors)notices.unshift('✅ Серверная проверка ROH запущена бесплатно в Cloudflare, независимо от Mac. Все выбранные показы проверяются примерно раз в 14 минут. Критерии мест ROH сохранены.');
+ if(!old.announced&&checked&&!errors)notices.unshift(`✅ Серверная проверка ROH запущена бесплатно в Cloudflare, независимо от Mac. Все выбранные показы проверяются примерно раз в ${ROH_SHARDS*2} минут. Критерии мест ROH сохранены.`);
+ else if(old.announced&&old.intervalMinutes!==ROH_SHARDS*2&&checked&&!errors)notices.unshift(`ℹ️ ROH: полный цикл проверки всех будущих показов — примерно ${ROH_SHARDS*2} минут. Размер группы уменьшен для стабильной работы на бесплатном тарифе. Критерии мест сохранены.`);
  try{
   // Keep each message whole; never silently truncate a ticket alert.
   let batch='';for(const notice of notices){if(batch.length+notice.length>3500){if(batch)await send(batch);batch='';}batch+=(batch?'\n\n':'')+notice;}if(batch)await send(batch);
@@ -94,5 +97,6 @@ export async function rohSweep(env,{scheduledTime=Date.now(),send,get=fetch,slee
   await env.STATE.put(ROH_STATE,JSON.stringify(old));return old;
  }
  state.checked=checked;state.errors=errors;state.updatedAt=new Date().toISOString();delete state.notificationError;
+ state.intervalMinutes=ROH_SHARDS*2;
  await env.STATE.put(ROH_STATE,JSON.stringify(state));return state;
 }

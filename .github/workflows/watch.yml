@@ -1,9 +1,8 @@
 name: Check RBO ticket availability
 
 on:
-  schedule:
-    # Offset from the hour to avoid the busiest GitHub Actions scheduling times.
-    - cron: "7,22,37,52 * * * *"
+  # Manual fallback only. ROH scheduling now runs on Cloudflare Workers Free;
+  # GitHub's scheduled trigger produced multi-hour gaps.
   workflow_dispatch:
 
 concurrency:

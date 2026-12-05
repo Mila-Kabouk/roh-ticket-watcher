@@ -277,13 +277,15 @@ The program performs one sweep and exits. An external scheduler should run:
 roh-ticket-watcher watch
 ```
 
-approximately every 10–15 minutes. There is deliberately no internal polling
-loop.
+when using the Python fallback. There is deliberately no internal polling loop.
 
-The included GitHub Actions workflow (`.github/workflows/watch.yml`) runs one
-read-only sweep at minutes 7, 22, 37, and 52 of every hour. It can also be run
-manually from the repository's **Actions** tab. GitHub may start scheduled jobs
-slightly late during busy periods.
+Production ROH scheduling runs on Cloudflare Workers Free. Every two minutes it
+checks up to five performances; all configured future dates rotate through an
+approximately 18-minute cycle. Original Stalls Circle criteria are retained.
+The included GitHub Actions workflow (`.github/workflows/watch.yml`) is now a
+manual fallback in the repository's **Actions** tab. Its scheduled trigger was
+removed after verified cloud cutover because actual GitHub schedule gaps were
+several hours long.
 
 The separate `.github/workflows/watch-almeida.yml` workflow combines three
 individually valid 10-minute schedules into a nominal 3/3/4-minute cadence and
@@ -319,13 +321,14 @@ roh-ticket-watcher watch-almeida [--dry-run] [--sample-file HTML]
 roh-ticket-watcher test-telegram
 ```
 
-## Cloud server watcher: Soho and Young Vic (December 2026)
+## Cloud server watcher: ROH, Soho and Young Vic (December 2026)
 
-The two new productions run on **Cloudflare Workers Free**, independently of the
+All four productions run on **Cloudflare Workers Free**, independently of the
 Mac. Production code is in `cloudflare/worker.mjs`; deployment details and the
 provider-specific limitations are in `cloudflare/README.md`. The saved production
-schedule is `*/15 * * * *`. Both Telegram settings are encrypted runtime secrets,
-and availability history is kept in the `STATE` KV binding.
+schedules are `*/15 * * * *` for Soho/Young Vic and `*/2 * * * *` for ROH groups.
+Both Telegram settings are encrypted runtime secrets, and availability history
+is kept under separate keys in the `STATE` KV binding.
 
 Read-only operational status:
 https://theatre-ticket-watcher.ludmila-148.workers.dev/status
@@ -344,10 +347,12 @@ its website calendar returned HTTP 403 in scheduled Cloudflare invocations.
 Its ordinary-seat counts and face prices are checked; final fees and proximity
 remain explicitly unverified. The Mac fallback is now persistently disabled.
 
-RBO remains a separate GitHub Actions workflow. Its configured 15-minute cadence
-is not guaranteed: the latest audited successful RBO sweep on 2 December 2026
-finished at 07:52 UTC and checked all 42 configured performances without errors
-or alerts. Actual schedule gaps have been much longer than 15 minutes.
+ROH cloud cutover was verified on 5 December 2026: all 40 future performances
+(14 Magic Flute, 26 Nutcracker) had fresh, error-free results at 08:32 UTC, after
+multiple complete 18-minute cycles. Native JSON decoding and skipping unused
+screen records reduce CPU work; five-show groups keep the Free workload small.
+The runtime excludes past dates and retains the original seat-specific alerts.
+GitHub is retained for manual checks, with its automatic schedule removed.
 
 ## Optional local browser fallback
 
@@ -397,8 +402,8 @@ mode-0600 `.env`, and installs the per-user LaunchAgent
 `uk.co.kabouk.theatre-browser-watcher`. Secrets and browser diagnostics must never
 be committed. The job starts at login and every 900 seconds while the Mac is
 awake in a logged-in graphical session. It cannot check while the Mac is off or
-asleep; Chrome windows may briefly appear. The RBO GitHub workflow remains
-independent. Avoid moving the installed runtime directory.
+asleep; Chrome windows may briefly appear. ROH runs independently in Cloudflare.
+Avoid moving the installed runtime directory.
 
 Separate state and a process lock prevent overlapping checks and repeated alerts.
 A delivery failure retains old state for retry. A failed provider retains its

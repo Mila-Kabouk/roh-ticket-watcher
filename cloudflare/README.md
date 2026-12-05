@@ -52,14 +52,21 @@ Run the adapter and Free-budget regression tests with:
 node cloudflare/test.mjs
 ```
 
-## ROH server scheduler: prepared, not yet deployed (4 December 2026)
+## ROH server scheduler: verified on 5 December 2026
 
-GitHub Actions had multi-hour gaps despite a valid quarter-hour cron; the sweeps
-that did start completed successfully. The prepared replacement adds a separate
-`*/2 * * * *` Cloudflare cron for ROH. Each invocation checks up to six of the
-original 42 performance IDs, rotating over seven groups. Each future performance
-is therefore checked every fourteen minutes; past performances are excluded.
-The existing fifteen-minute Soho/Young Vic handler and its state are separate.
+GitHub Actions had multi-hour gaps despite a valid quarter-hour cron. ROH now
+uses a separate `*/2 * * * *` Cloudflare cron. Each invocation checks up to five
+of the original 42 performance IDs, rotating through nine groups. Every future
+performance is checked approximately every eighteen minutes; past dates are
+excluded. The existing fifteen-minute Soho/Young Vic handler and its state are
+separate. The last manual GitHub sweep on 4 December at 22:57 UTC completed all
+42 configured dates with zero alerts and errors before cloud cutover.
+
+All 40 future ROH dates were covered without errors, and a repeat cycle was
+verified. At 08:32 UTC on 5 December, all 14 Magic Flute and 26 Nutcracker dates
+remained fresh after multiple eighteen-minute cycles. Telegram accepted the
+setup and interval-change notifications (`announced` and `intervalMinutes`).
+The GitHub workflow now provides only a manual fallback.
 
 `roh.mjs` retains the exact seat selection and productions from `config.json`.
 Tests compare the two configurations so later edits cannot silently drift.
@@ -67,15 +74,17 @@ Only explicit `SeatStatusId: 0` in the selected screen/rows counts as available.
 Missing seat records retain prior state. Unknown/malformed data is an error;
 access restrictions stop the group and pause ROH for at least one hour (longer
 when Retry-After requires it). Telegram failure retains unconsumed transitions.
-The public status includes per-production coverage and marks results older than
-18 minutes as stale; a successful small group cannot hide an incomplete round.
+The public status reports per-production coverage and flags results older than
+22 minutes; success for one small group cannot hide an incomplete round.
 
-The two schedulers use separate KV keys. Their normal combined budget is
+CPU checks in production motivated native response JSON decoding, filtering out
+unused screens before inspecting seat fields, and reducing groups from six to
+five. The two schedulers use separate KV keys. Their normal combined budget is
 **816 writes/day** (720 ROH + 96 existing), below Free's 1,000/day quota. Each
-ROH invocation performs at most six ordinary GETs, spaced by 1.5 seconds, plus
+ROH invocation performs at most five ordinary GETs, spaced by 1.5 seconds, plus
 Telegram delivery. No booking, basket, login, proxy or challenge bypass is used.
 
-Run `node cloudflare/test-roh.mjs` and `node cloudflare/test.mjs` before deployment.
-Deploy only after Cloudflare sign-in is available; verify an entire fourteen-minute
-round and the Telegram setup message before removing GitHub's schedule. Until
-then GitHub remains the active ROH checker. Do not describe preparation as cutover.
+Run `node cloudflare/test-roh.mjs` and `node cloudflare/test.mjs`. Tests cover all
+future dates in a full cycle, expired-date exclusion, original seat criteria,
+invalid data, safe stops, Retry-After, notification retry/deduplication, separate
+provider state, deployed-handler routing and Free KV budget.
