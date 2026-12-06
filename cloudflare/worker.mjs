@@ -5,6 +5,8 @@ const YOUNG_API='https://book.youngvic.org/youngvic/api/v3';
 const YOUNG_EVENT='10601APSKMRRDLKDGKBKNPNLTDRGCSHLR';
 const HEADERS={'User-Agent':'roh-ticket-watcher/2.1 (read-only availability checker)','Accept':'application/json'};
 const STATE_KEY='theatre-state-v1';
+export const DATE_RULES={timezone:'Europe/London',eveningEarliestHour:17,eveningOnlyDates:['2026-12-07','2026-12-08','2026-12-11','2026-12-14','2026-12-15','2026-12-19'],anyTimeDates:['2026-12-12','2026-12-13','2026-12-20'],januaryIncluded:false};
+const EVENING_DATES=new Set(DATE_RULES.eveningOnlyDates),ANY_TIME_DATES=new Set(DATE_RULES.anyTimeDates);
 const tz=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 
 export function londonParts(value){const parts=Object.fromEntries(tz.formatToParts(new Date(value)).map(x=>[x.type,x.value]));return {...parts,date:`${parts.year}-${parts.month}-${parts.day}`};}
@@ -12,7 +14,7 @@ export function eligible(start,now=Date.now()){
  const d=new Date(/[Zz]|[+-]\d\d:\d\d$/.test(start)?start:start+'Z');
  if(!Number.isFinite(d.getTime()))throw Error('Invalid performance date');
  const p=londonParts(d);
- return d.getTime()>now&&(['Sat','Sun'].includes(p.weekday)||Number(p.hour)>=17);
+ return d.getTime()>now&&(ANY_TIME_DATES.has(p.date)||(EVENING_DATES.has(p.date)&&Number(p.hour)>=DATE_RULES.eveningEarliestHour));
 }
 function amount(value){if(typeof value!=='number'||!Number.isFinite(value)||value<0)throw Error('Unknown ticket price');return Math.round(value*100);}
 export function pricedSeats(data,eventId){
@@ -79,16 +81,16 @@ async function jsonGet(url,budget){
  return await r.json();
 }
 async function soho(now,budget){
- const local=londonParts(now);if(local.date>'2026-12-19')return {checked:0,skipped:0,matches:{},expired:true};
+ const local=londonParts(now);if(local.date>'2026-12-20')return {checked:0,skipped:0,matches:{},expired:true};
  const query=new URLSearchParams({requestedTime:`${local.year}/${local.month}/01`,salesChannel:'Web',promoCode:''});
  const calendar=await jsonGet(SOHO+'/api/consumer/events/v2/getbymonth/SPVWF01M?'+query,budget);
  if(!Array.isArray(calendar.events)||!calendar.events.length)throw Error('No public Soho calendar');
- let checked=0,skipped=0,map=null;const matches={};
+ let checked=0,skipped=0,map=null;const matches={},checkedDates=[];
  for(const event of calendar.events){
   if(event.eventTemplateCode!=='SPVWF01M'||!Number.isInteger(event.id))throw Error('Wrong Soho production');
   if(!eligible(event.localDate,now)||event.beforeOnSaleDate||event.isPresale){skipped++;continue;}
   const inventory=await jsonGet(SOHO+'/api/consumer/eventinventory/'+event.id,budget);
-  const seats=pricedSeats(inventory,event.id);checked++;
+  const seats=pricedSeats(inventory,event.id);checked++;checkedDates.push(event.localDate);
   if(seats.length<2)continue;
   const meta=await jsonGet(SOHO+'/api/events/'+event.id,budget);
   if(meta.ID!==event.id||meta.LocalDate!==event.localDate||meta.Venue?.IsoCurrencyCode!=='GBP'||meta.RequireRecaptcha||meta.HideFeesUntilCheckout)throw Error('Date/currency/final-price validation unavailable');
@@ -97,8 +99,7 @@ async function soho(now,budget){
   const found=pair(seats,map);
   if(found){const key=[event.id,...found.seats.map(x=>`${x.key}:${x.pence}`)].join('|');matches[key]={id:event.id,date:event.localDate,pair:found,url:SOHO+'/shop/tickets/series/SPVWF01M/'+event.urlSafeName};}
  }
- if(!checked)throw Error('No eligible Soho performances checked');
- return {checked,skipped,matches,scope:'two tickets at most £80 each; stated seat-level fees included'};
+ return {checked,skipped,matches,checkedDates,...(!checked?{noEligiblePerformances:true}:{}),scope:'two tickets at most £80 each; stated seat-level fees included'};
 }
 export function youngResult(items,now){
  if(!Array.isArray(items)||!items.length)throw Error('No public Young Vic calendar');
@@ -111,24 +112,23 @@ export function youngResult(items,now){
   if(typeof item.status!=='string'||!/^https:\/\/tickets\.youngvic\.org\/events\//.test(item.booking_url||''))throw Error('Unknown Young Vic booking status');
   returns[String(item.id)]={date:item.start_datetime,url:item.booking_url,status:item.status};
  }
- if(!checked)throw Error('No eligible Eurotrash performances checked');
  return {checked,skipped,matches:{},returns,scope:'dated calendar; price and two-seat availability require manual verification'};
 }
 async function young(now,budget){
- if(londonParts(now).date>'2027-01-09')return {checked:0,skipped:0,matches:{},returns:{},expired:true};
+ if(londonParts(now).date>'2026-12-20')return {checked:0,skipped:0,matches:{},returns:{},expired:true};
  const start=londonParts(now).date;
  const instances=await jsonGet(YOUNG_API+'/events/'+YOUNG_EVENT+'/instances?'+new URLSearchParams({start_from:start}),budget);
  // The API's upper date bound is midnight; include the entire final day.
- const availability=await jsonGet(YOUNG_API+'/events/'+YOUNG_EVENT+'/availability?'+new URLSearchParams({start_from:start,start_to:'2027-01-10'}),budget);
+ const availability=await jsonGet(YOUNG_API+'/events/'+YOUNG_EVENT+'/availability?'+new URLSearchParams({start_from:start,start_to:'2026-12-21'}),budget);
  return await youngPublicResult(instances,availability,now,async item=>jsonGet(YOUNG_API+'/instances/'+encodeURIComponent(item.id)+'/price-list',budget));
 }
 export async function youngPublicResult(instances,data,now,getPrices){
  if(!Array.isArray(instances)||!instances.length||!Array.isArray(data.data))throw Error('No public Eurotrash ticketing calendar');
  const rows=new Map();for(const row of data.data){if(rows.has(row.eventInstanceId))throw Error('Duplicate Eurotrash inventory');rows.set(row.eventInstanceId,row);}
- let checked=0,skipped=0;const returns={},priceCache=new Map();
+ let checked=0,skipped=0;const returns={},priceCache=new Map(),checkedDates=[];
  for(const item of instances){
   if(item.event?.id!==YOUNG_EVENT||!/^\d+[A-Z]+$/.test(item.id||'')||item.attribute_ProjectName!=='Main House Show - Eurotrash')throw Error('Wrong Eurotrash ticketing production');
-  if(!eligible(item.startUtc,now)||item.start.slice(0,10)>'2027-01-09'||item.cancelled||!item.isOnSale){skipped++;continue;}
+  if(!eligible(item.startUtc,now)||item.start.slice(0,10)>'2026-12-20'||item.cancelled||!item.isOnSale){skipped++;continue;}
   const row=rows.get(item.id);
   if(!row||!Number.isInteger(row.capacity)||row.capacity<=0||!Array.isArray(row.availability)||new Date(row.startUtc).getTime()!==new Date(item.startUtc+'Z').getTime())throw Error('Incomplete Eurotrash inventory');
   const counts=new Map();
@@ -136,7 +136,7 @@ export async function youngPublicResult(instances,data,now,getPrices){
    if(!Number.isInteger(band.count)||band.count<0||!['Available','Unavailable'].includes(band.status)||typeof band.priceBand!=='string')throw Error('Unknown Eurotrash availability');
    if(band.status==='Available'){if(counts.has(band.priceBand))throw Error('Duplicate Eurotrash price band');counts.set(band.priceBand,band.count);}
   }
-  checked++;
+  checked++;checkedDates.push(item.start);
   if([...counts.values()].reduce((a,b)=>a+b,0)<2)continue;
   if(!item.priceList?.id)throw Error('Unknown Eurotrash price list');
   let priceList=priceCache.get(item.priceList.id);if(!priceList){priceList=await getPrices(item);priceCache.set(item.priceList.id,priceList);}
@@ -151,8 +151,7 @@ export async function youngPublicResult(instances,data,now,getPrices){
   const count=bands.reduce((n,b)=>n+b.count,0);
   if(count>=2)returns[item.id]={date:item.start,status:'Standard seats available',available:count,bands,url:'https://tickets.youngvic.org/events/'+YOUNG_EVENT+'/'+item.id+'/'};
  }
- if(!checked)throw Error('No eligible Eurotrash performances checked');
- return {checked,skipped,matches:{},returns,source:'official public Spektrix API',scope:'at least two ordinary Standard seats with face prices at most £80; total fees and proximity require manual verification'};
+ return {checked,skipped,matches:{},returns,checkedDates,...(!checked?{noEligiblePerformances:true}:{}),source:'official public Spektrix API',scope:'at least two ordinary Standard seats with face prices at most £80; total fees and proximity require manual verification'};
 }
 async function telegram(env,message){
  const r=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:message.slice(0,4000),disable_web_page_preview:true})});
@@ -184,7 +183,7 @@ async function sweep(env,notify=false){
   }
  }
  if(notify&&!state.announced&&env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID&&Object.values(state.providers).every(p=>!p.error)){
-  await telegram(env,'✅ Бесплатный серверный watcher запущен в Cloudflare. Проверки каждые 15 минут независимо от Mac.\n@sohoplace: 2 билета до £80 каждый, рядом/близко в приоритете.\nEurotrash: изменения по подходящим датам; цена и пара мест требуют ручной проверки.\nПн–пт с 17:00, выходные — любое время. Билеты не бронируются.');
+  await telegram(env,'✅ Бесплатный серверный watcher запущен в Cloudflare. Проверки каждые 15 минут независимо от Mac.\n@sohoplace: 2 билета до £80 каждый, рядом/близко в приоритете.\nEurotrash: изменения по подходящим датам; цена и пара мест требуют ручной проверки.\nДаты декабря: 7, 8, 11, 14, 15, 19 — с 17:00; 12, 13, 20 — любое время. Январь исключён. Билеты не бронируются.');
   state.announced=true;
  }
  state.updatedAt=new Date().toISOString();
@@ -197,7 +196,7 @@ export default {
   if(request.method!=='GET'||!['/status','/check'].includes(path))return new Response('Theatre watcher. GET /status.',{status:404});
   try{
    const state=path==='/check'?await sweep(env,false):await env.STATE.get(STATE_KEY,'json');
-   return Response.json({platform:'Cloudflare Workers Free',intervalMinutes:15,telegramConfigured:!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID),state,roh:await rohStatus(env)},{headers:{'Cache-Control':'no-store'}});
+   return Response.json({platform:'Cloudflare Workers Free',intervalMinutes:15,newShowDateRules:DATE_RULES,telegramConfigured:!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID),state,roh:await rohStatus(env)},{headers:{'Cache-Control':'no-store'}});
   }catch(error){return Response.json({error:String(error.message||'Check failed')},{status:503});}
  },
  async scheduled(event,env,ctx){

@@ -40,11 +40,15 @@ class PricedSeat:
     y: float
 
 
-def eligible(start: str, now: datetime, earliest_weekday_hour: int = 17) -> bool:
+def eligible(start: str, now: datetime, earliest_weekday_hour: int = 17, date_rules: dict | None = None) -> bool:
     dt = datetime.fromisoformat(start.replace("Z", "+00:00"))
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=LONDON)
     dt = dt.astimezone(LONDON)
+    if date_rules is not None:
+        day = dt.date().isoformat()
+        return dt > now and (day in date_rules['any_time'] or
+                             (day in date_rules['evening_only'] and dt.hour >= date_rules['evening_earliest_hour']))
     return dt > now and (dt.weekday() >= 5 or dt.hour >= earliest_weekday_hour)
 
 
@@ -158,7 +162,7 @@ def soho_check(page, request: dict, now: datetime) -> dict:
             if start in seen_starts:
                 continue
             seen_starts.add(start)
-            if not eligible(start,now,request['weekday_earliest_hour']):
+            if not eligible(start,now,request['weekday_earliest_hour'],request.get('date_rules')):
                 result['skipped'] += 1
                 continue
             try:
@@ -225,7 +229,7 @@ def young_check(page, request:dict, now:datetime) -> dict:
         if item.get('event_title')!='Eurotrash':
             raise BrowserCheckError('Calendar contains an unexpected production')
         start=item['start_datetime']
-        if not eligible(start,now,request['weekday_earliest_hour']):
+        if not eligible(start,now,request['weekday_earliest_hour'],request.get('date_rules')):
             result['skipped']+=1
             continue
         result['checked']+=1

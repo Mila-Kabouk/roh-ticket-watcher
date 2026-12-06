@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-12-03",
+  "updated_on": "2026-12-06",
   "purpose": "Requested criteria implemented by Cloudflare Workers Free; see cloudflare/README.md for provider limitations.",
   "status": "cloud_active_verified",
   "blocker": null,
@@ -18,12 +18,21 @@
       "timezone": "Europe/London",
       "dates": {
         "future_only": true,
-        "weekdays": {
-          "monday_to_friday": "evening only",
-          "earliest_local_start": "17:00",
-          "earliest_local_start_is_assumption": true
-        },
-        "weekends": "matinee or evening"
+        "evening_only_dates": [
+          "2026-12-07",
+          "2026-12-08",
+          "2026-12-11",
+          "2026-12-14",
+          "2026-12-15",
+          "2026-12-19"
+        ],
+        "any_time_dates": [
+          "2026-12-12",
+          "2026-12-13",
+          "2026-12-20"
+        ],
+        "evening_earliest_local_start": "17:00",
+        "january_included": false
       },
       "seating": {
         "required": "two available tickets for the same performance",
@@ -50,12 +59,21 @@
       "timezone": "Europe/London",
       "dates": {
         "future_only": true,
-        "weekdays": {
-          "monday_to_friday": "evening only",
-          "earliest_local_start": "17:00",
-          "earliest_local_start_is_assumption": true
-        },
-        "weekends": "matinee or evening"
+        "evening_only_dates": [
+          "2026-12-07",
+          "2026-12-08",
+          "2026-12-11",
+          "2026-12-14",
+          "2026-12-15",
+          "2026-12-19"
+        ],
+        "any_time_dates": [
+          "2026-12-12",
+          "2026-12-13",
+          "2026-12-20"
+        ],
+        "evening_earliest_local_start": "17:00",
+        "january_included": false
       },
       "seating": {
         "required": "two available tickets for the same performance",

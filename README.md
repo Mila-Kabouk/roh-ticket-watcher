@@ -51,7 +51,7 @@ unavailable-to-available transition; returning to sold out arms a future alert.
 - an `active` flag for each production; and
 - each monitored performance's ISO date/time and performance ID.
 
-The RBO configuration now contains 14 Magic Flute and 28 Nutcracker performances.
+The RBO configuration now contains 14 Magic Flute and 21 December Nutcracker performances.
 Completed Manon performances were removed on 1 December 2026.
 
 The shared seat selection is:
@@ -281,7 +281,7 @@ when using the Python fallback. There is deliberately no internal polling loop.
 
 Production ROH scheduling runs on Cloudflare Workers Free. Every two minutes it
 checks up to five performances; all configured future dates rotate through an
-approximately 18-minute cycle. Original Stalls Circle criteria are retained.
+approximately 14-minute cycle. Original Stalls Circle criteria are retained.
 The included GitHub Actions workflow (`.github/workflows/watch.yml`) is now a
 manual fallback in the repository's **Actions** tab. Its scheduled trigger was
 removed after verified cloud cutover because actual GitHub schedule gaps were
@@ -323,6 +323,25 @@ roh-ticket-watcher test-telegram
 
 ## Cloud server watcher: ROH, Soho and Young Vic (December 2026)
 
+
+Current date restrictions, updated 6 December 2026:
+
+- Virginia Woolf and Eurotrash: 7, 8, 11, 14, 15 and 19 December only from
+  17:00 London; 12, 13 and 20 December at any start time. All other dates,
+  including January, are excluded. Two tickets up to £80 each and proximity
+  preferences are retained. Public calendars determine which requested dates
+  actually have a performance; a requested date is not invented.
+- Nutcracker: future performances through 31 December 2026 inclusive, including
+  weekday matinees. January performances were removed from `config.json`.
+- Magic Flute: unchanged.
+
+ROH now has 35 configured dates, 31 still future on 6 December (14 Magic Flute,
+17 Nutcracker). Five-show groups every two minutes give a fourteen-minute cycle.
+The public status exposes `newShowDateRules` and provider `checkedDates` so the
+applied dates can be audited. The optional browser source/config uses the same
+allowlist; its installed Mac LaunchAgent remains disabled.
+
+
 All four productions run on **Cloudflare Workers Free**, independently of the
 Mac. Production code is in `cloudflare/worker.mjs`; deployment details and the
 provider-specific limitations are in `cloudflare/README.md`. The saved production
@@ -334,9 +353,9 @@ Read-only operational status:
 https://theatre-ticket-watcher.ludmila-148.workers.dev/status
 
 @sohoplace checks two ordinary public seats at most £80 each, including stated
-seat-level fees, and ranks adjacent/nearby pairs first. Weekdays before 17:00
-London time are excluded; weekend matinees are allowed. Eurotrash checks its
-dated public calendar using the same time filter. Its ticketing queue prevents
+seat-level fees, and ranks adjacent/nearby pairs first. Both providers follow
+the exact date/time allowlist above, including the evening-only Saturday 19th.
+Eurotrash checks its dated public calendar using that filter. Its ticketing queue prevents
 verified price/pair checks, so calendar changes produce explicit manual-check
 warnings rather than confirmed £80/two-seat alerts.
 
@@ -349,7 +368,7 @@ remain explicitly unverified. The Mac fallback is now persistently disabled.
 
 ROH cloud cutover was verified on 5 December 2026: all 40 future performances
 (14 Magic Flute, 26 Nutcracker) had fresh, error-free results at 08:32 UTC, after
-multiple complete 18-minute cycles. Native JSON decoding and skipping unused
+multiple complete cycles. Native JSON decoding and skipping unused
 screen records reduce CPU work; five-show groups keep the Free workload small.
 The runtime excludes past dates and retains the original seat-specific alerts.
 GitHub is retained for manual checks, with its automatic schedule removed.
@@ -368,7 +387,8 @@ profile or clicks any seat, best-ticket search, basket, or purchase control.
 `browser-watches.json` is the live configuration for the separate browser checker.
 Both requests are for two tickets, at most £80 per ticket. Adjacent/nearby seats
 are preferred, with other pairs explicitly marked separated. Weekday starts before
-17:00 London time are excluded; weekends allow matinees. Only future dates are
+17:00 London time were excluded by the original setup. The explicit date/time
+allowlist above now takes precedence, including for weekends. Only future dates are
 checked. The £80 ceiling applies to the price shown on the seat map; possible
 additional fees are explicitly labelled unverified in alerts.
 
@@ -378,11 +398,11 @@ without selecting any seat. It requires an available pointer-marked seat and an
 unambiguous matching price. Coordinates prevent consecutive numbers across a
 large gap being incorrectly called adjacent. Unknown colours, ambiguous prices,
 changed markup, another calendar month, or incomplete checks produce an error,
-not a sold-out result. This run ends on 19 December 2026.
+not a sold-out result. The requested monitoring window ends on 20 December 2026.
 
 Young Vic: the browser reads the public calendar response loaded by the Eurotrash
 page for event 111, including individual dates and official booking URLs. The
-remaining run ends on 9 January 2027. At setup all 41 future performances were
+monitoring now ends on 20 December 2026; January is excluded. At setup all 41 future performances were
 SDO (sold out). The ticketing page redirects into a queue, so **price and pair
 validation is not yet supported for Eurotrash**. A suitable date becoming bookable
 produces an operational warning with its URL for manual checking, never a claim

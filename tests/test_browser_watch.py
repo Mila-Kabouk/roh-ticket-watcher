@@ -13,6 +13,17 @@ NOW=datetime(2026,12,1,20,0,tzinfo=LONDON)
 def test_dates(start,wanted):
  assert eligible(start,NOW)==wanted
 
+@pytest.mark.parametrize('start,wanted',[
+ ('2026-12-07T19:00:00',True),('2026-12-08T14:00:00',False),
+ ('2026-12-09T19:00:00',False),('2026-12-19T14:00:00',False),
+ ('2026-12-19T17:00:00',True),('2026-12-12T14:00:00',True),
+ ('2026-12-13T14:00:00',True),('2026-12-20T14:00:00',True),
+ ('2026-12-26T19:00:00',False),('2027-01-09T19:00:00',False)])
+def test_requested_dates(start,wanted):
+ rules={'evening_only':['2026-12-'+str(n).zfill(2) for n in [7,8,11,14,15,19]],
+        'any_time':['2026-12-'+str(n).zfill(2) for n in [12,13,20]],'evening_earliest_hour':17}
+ assert eligible(start,NOW,17,rules)==wanted
+
 def test_budget_is_per_ticket_and_prefers_adjacent_over_cheaper_separated():
  seats=[PricedSeat('Stalls-A-1',Decimal('80'),0,0),PricedSeat('Stalls-A-2',Decimal('80'),10,0),
         PricedSeat('Balcony-A-9',Decimal('20'),100,200),PricedSeat('Balcony-C-20',Decimal('20'),900,200)]

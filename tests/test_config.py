@@ -67,4 +67,7 @@ def test_current_rbo_configuration_contains_only_remaining_productions() -> None
     assert {p.slug for p in config.productions} == {
         "the-magic-flute-david-mcvicar", "the-nutcracker-peter-wright"
     }
-    assert len(config.monitored_performances()) == 42
+    assert len(config.monitored_performances()) == 35
+    nutcracker = next(p for p in config.productions if p.name == "The Nutcracker")
+    assert all(p.starts_at[:10] <= "2026-12-31" for p in nutcracker.performances)
+    assert any(p.starts_at.startswith("2026-12-31T14:30") for p in nutcracker.performances)

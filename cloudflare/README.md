@@ -23,9 +23,8 @@ pairing improved from about 44 ms to about 1 ms in the local benchmark.
   £80 including seat-level fees disclosed by its public inventory. Accessible,
   package-only and locked seats are excluded. Public map geometry ranks adjacent,
   nearby and separated pairs. Unknown prices or map data fail closed.
-- Both providers exclude weekdays before 17:00 London time; weekends allow
-  matinees. Only future performances are checked. Soho ends 19 December 2026;
-  Eurotrash ends 9 January 2027.
+- Both providers use the explicit December date/time allowlist below. Only
+  future performances are checked; all January dates are excluded.
 - The Eurotrash adapter validates the exact production, complete dated
   inventory and at least two ordinary Standard seats with face prices at most
   £80. Accessible-only seats and Lucky Dip are excluded. Final fees and proximity
@@ -56,8 +55,8 @@ node cloudflare/test.mjs
 
 GitHub Actions had multi-hour gaps despite a valid quarter-hour cron. ROH now
 uses a separate `*/2 * * * *` Cloudflare cron. Each invocation checks up to five
-of the original 42 performance IDs, rotating through nine groups. Every future
-performance is checked approximately every eighteen minutes; past dates are
+of the current 35 performance IDs, rotating through seven groups. Every future
+performance is checked approximately every fourteen minutes; past dates are
 excluded. The existing fifteen-minute Soho/Young Vic handler and its state are
 separate. The last manual GitHub sweep on 4 December at 22:57 UTC completed all
 42 configured dates with zero alerts and errors before cloud cutover.
@@ -75,7 +74,7 @@ Missing seat records retain prior state. Unknown/malformed data is an error;
 access restrictions stop the group and pause ROH for at least one hour (longer
 when Retry-After requires it). Telegram failure retains unconsumed transitions.
 The public status reports per-production coverage and flags results older than
-22 minutes; success for one small group cannot hide an incomplete round.
+18 minutes; success for one small group cannot hide an incomplete round.
 
 CPU checks in production motivated native response JSON decoding, filtering out
 unused screens before inspecting seat fields, and reducing groups from six to
@@ -88,3 +87,18 @@ Run `node cloudflare/test-roh.mjs` and `node cloudflare/test.mjs`. Tests cover a
 future dates in a full cycle, expired-date exclusion, original seat criteria,
 invalid data, safe stops, Retry-After, notification retry/deduplication, separate
 provider state, deployed-handler routing and Free KV budget.
+
+## Date update, 6 December 2026
+
+Both new shows now use an explicit December allowlist: evenings from 17:00 on
+7, 8, 11, 14, 15 and 19; any start on 12, 13 and 20. No other dates or January
+are eligible. Saturday 19 December is explicitly evening-only. Eurotrash's
+availability query ends at midnight 21 December to include all of the 20th.
+The public Soho calendar remains authoritative about which requested days have
+shows. Empty filtered sets are healthy `noEligiblePerformances`, not API errors.
+Prices, quantity and proximity preferences are unchanged.
+
+Nutcracker is limited to December (21 configured, 17 future on 6 December),
+while all 14 Magic Flute dates are retained. ROH's seven groups now give a
+14-minute cycle. The original cutover observations above are historical; current
+state and actual eligible `checkedDates` are visible at `/status`.

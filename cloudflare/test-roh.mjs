@@ -4,10 +4,15 @@ import {ROH_CONFIG,ROH_CRON,ROH_STATE,rohBatch,rohSeats,rohFetch,rohSweep,rohSta
 assert.deepEqual(ROH_CONFIG,JSON.parse(fs.readFileSync(new URL('../config.json',import.meta.url))),'Preserve all original ROH seat/performance criteria');
 assert.equal(ROH_CRON,'*/2 * * * *');
 const now=Date.parse('2026-12-04T22:00:00Z');Date.now=()=>now;
+const nutcracker=ROH_CONFIG.productions.find(p=>p.slug==='the-nutcracker-peter-wright');
+assert(nutcracker.performances.every(t=>t.datetime.slice(0,10)<='2026-12-31'),'Nutcracker must exclude January');
+assert(nutcracker.performances.some(t=>t.datetime.startsWith('2026-12-31T14:30')),'Include final-day matinee');
+assert.equal(ROH_CONFIG.productions.find(p=>p.name==='The Magic Flute').performances.length,14,'Magic Flute unchanged');
+const cycleSlots=Math.ceil(ROH_CONFIG.productions.flatMap(p=>p.performances).length/5),cycleMinutes=cycleSlots*2;
 const expected=ROH_CONFIG.productions.flatMap(p=>p.performances).filter(t=>Date.parse(t.datetime)>now).map(t=>t.id).sort();
-const cycle=Array.from({length:9},(_,i)=>rohBatch(now+i*120000));
+const cycle=Array.from({length:cycleSlots},(_,i)=>rohBatch(now+i*120000));
 assert(cycle.every(x=>x.length<=5));
-assert.deepEqual(cycle.flat().map(x=>x.id).sort(),expected,'Every future show once in eighteen minutes, no expired shows');
+assert.deepEqual(cycle.flat().map(x=>x.id).sort(),expected,'Every future show once in the configured cycle, no expired shows');
 assert.equal(new Set(cycle.flat().map(x=>x.id)).size,expected.length);
 const seat=(row,n,status,screen=2)=>({ScreenId:screen,SeatRow:row,SeatNumber:String(n),SeatStatusId:status});
 const payload=[seat('A',4,0),seat('A',5,0),seat('B',6,6),seat('Z',1,0),seat('A',4,0,1)];
@@ -28,11 +33,11 @@ const send=async s=>sent.push(s),sleep=async()=>{};
 await rohSweep(env,{scheduledTime:now,get,send,sleep});
 assert(calls<=5&&calls>0);assert(sent.some(s=>s.includes('A:4')));assert.equal(puts,1);
 const count=calls;await rohSweep(env,{scheduledTime:now,get,send,sleep});assert.equal(calls,count,'Duplicate cron must not repeat probes');
-// Same shard next eighteen-minute cycle should not repeat unchanged seats.
-Date.now=()=>now+18*60000;sent=[];
+// Same shard next configured cycle should not repeat unchanged seats.
+Date.now=()=>now+cycleMinutes*60000;sent=[];
 await rohSweep(env,{scheduledTime:Date.now(),get,send,sleep});assert.deepEqual(sent,[]);
 // Missing seat data must not clear a previously available seat.
-Date.now=()=>now+36*60000;
+Date.now=()=>now+2*cycleMinutes*60000;
 await rohSweep(env,{scheduledTime:Date.now(),get:async()=>Response.json([seat('B',6,6)]),send,sleep});
 assert(Object.values(stored.performances).every(x=>x.available.includes('A:4')));
 // Failed Telegram must not consume availability transitions.
@@ -52,7 +57,7 @@ console.log('ROH: full coverage, original criteria, safe stops, deduplication, p
 // A complete round reports both productions as healthy; the oldest checked show
 // determines freshness, rather than only the most recently successful group.
 stored=null;calls=0;sent=[];
-for(let i=0;i<9;i++){
+for(let i=0;i<cycleSlots;i++){
  Date.now=()=>now+i*120000;
  await rohSweep(env,{scheduledTime:Date.now(),get:async()=>Response.json([seat('A',4,6)]),send,sleep});
 }
