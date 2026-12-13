@@ -1,5 +1,21 @@
 # Free cloud theatre watcher
 
+## Requested update, 13 December 2026 — deployment pending Cloudflare sign-in
+
+- Eurotrash is disabled: no calendar, inventory, price or Telegram operations.
+- Who's Afraid of Virginia Woolf? watches all future performances through
+  **19 December 2026 inclusive**, weekdays from 17:00 London and weekends at
+  any start time. The previous exact-date allowlist is removed. Two ordinary
+  tickets at most £80 each and proximity preferences are retained.
+- The official theatre and production websites confirm 19 December as the
+  final day, not 9 January: https://sohoplace.org/shows/whos-afraid-of-virginia-woolf-2026/
+- ROH criteria and its free server scheduling are unchanged.
+
+Code and regression tests are prepared. Production still uses the preceding
+configuration until the Cloudflare deployment is completed and verified.
+The older date restrictions below are historical and superseded by this update.
+
+
 Worker: https://theatre-ticket-watcher.ludmila-148.workers.dev/status
 
 ## Deployment status, 3 December 2026

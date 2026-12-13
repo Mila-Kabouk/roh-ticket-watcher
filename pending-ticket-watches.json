@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-12-06",
+  "updated_on": "2026-12-13",
   "purpose": "Requested criteria implemented by Cloudflare Workers Free; see cloudflare/README.md for provider limitations.",
-  "status": "cloud_active_verified",
-  "blocker": null,
+  "status": "cloud_update_pending",
+  "blocker": "Cloudflare sign-in required to publish prepared 13 December update",
   "requests": [
     {
       "slug": "eurotrash-young-vic",
       "name": "Eurotrash",
       "url": "https://www.youngvic.org/whats-on/eurotrash/",
-      "monitoring_enabled": true,
+      "monitoring_enabled": false,
       "quantity": 2,
       "max_price_per_ticket_gbp": 80,
       "max_pair_total_gbp": 160,
@@ -44,7 +44,7 @@
         "proximity_is_preference_not_requirement": true
       },
       "booking_allowed": false,
-      "monitoring_scope": "dated calendar changes with manual price/pair verification"
+      "monitoring_scope": "disabled by user on 2026-12-13"
     },
     {
       "slug": "virginia-woolf-sohoplace",
@@ -59,21 +59,12 @@
       "timezone": "Europe/London",
       "dates": {
         "future_only": true,
-        "evening_only_dates": [
-          "2026-12-07",
-          "2026-12-08",
-          "2026-12-11",
-          "2026-12-14",
-          "2026-12-15",
-          "2026-12-19"
-        ],
-        "any_time_dates": [
-          "2026-12-12",
-          "2026-12-13",
-          "2026-12-20"
-        ],
-        "evening_earliest_local_start": "17:00",
-        "january_included": false
+        "through_date": "2026-12-19",
+        "all_remaining_dates": true,
+        "weekdays": {
+          "earliest_local_start": "17:00"
+        },
+        "weekends": "matinee or evening"
       },
       "seating": {
         "required": "two available tickets for the same performance",

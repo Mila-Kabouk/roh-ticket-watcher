@@ -51,3 +51,15 @@ def test_conflicting_colours_are_not_accepted():
 @pytest.mark.parametrize('label',['from £50','£50–£100','£NaN','50','£50 + fee'])
 def test_ambiguous_prices_are_not_budget_matches(label):
  with pytest.raises(BrowserCheckError): money(label)
+
+
+def test_current_watch_activation_and_soho_full_run():
+ import json
+ from pathlib import Path
+ requests=json.loads((Path(__file__).parents[1]/'browser-watches.json').read_text())['requests']
+ by_slug={r['slug']:r for r in requests}
+ assert by_slug['eurotrash-young-vic']['enabled'] is False
+ soho=by_slug['virginia-woolf-sohoplace']
+ assert soho['enabled'] is True and soho['end_date']=='2026-12-19'
+ assert 'date_rules' not in soho
+ assert soho['weekday_earliest_hour']==17 and soho['weekends_allow_matinees'] is True

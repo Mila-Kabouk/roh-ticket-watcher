@@ -5,8 +5,8 @@ const YOUNG_API='https://book.youngvic.org/youngvic/api/v3';
 const YOUNG_EVENT='10601APSKMRRDLKDGKBKNPNLTDRGCSHLR';
 const HEADERS={'User-Agent':'roh-ticket-watcher/2.1 (read-only availability checker)','Accept':'application/json'};
 const STATE_KEY='theatre-state-v1';
-export const DATE_RULES={timezone:'Europe/London',eveningEarliestHour:17,eveningOnlyDates:['2026-12-07','2026-12-08','2026-12-11','2026-12-14','2026-12-15','2026-12-19'],anyTimeDates:['2026-12-12','2026-12-13','2026-12-20'],januaryIncluded:false};
-const EVENING_DATES=new Set(DATE_RULES.eveningOnlyDates),ANY_TIME_DATES=new Set(DATE_RULES.anyTimeDates);
+export const DATE_RULES={timezone:'Europe/London',eveningEarliestHour:17,weekendsAllowMatinees:true,allRemainingDates:true,endDate:'2026-12-19',januaryIncluded:false};
+export const MONITORING={soho:true,young:false};
 const tz=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 
 export function londonParts(value){const parts=Object.fromEntries(tz.formatToParts(new Date(value)).map(x=>[x.type,x.value]));return {...parts,date:`${parts.year}-${parts.month}-${parts.day}`};}
@@ -14,7 +14,7 @@ export function eligible(start,now=Date.now()){
  const d=new Date(/[Zz]|[+-]\d\d:\d\d$/.test(start)?start:start+'Z');
  if(!Number.isFinite(d.getTime()))throw Error('Invalid performance date');
  const p=londonParts(d);
- return d.getTime()>now&&(ANY_TIME_DATES.has(p.date)||(EVENING_DATES.has(p.date)&&Number(p.hour)>=DATE_RULES.eveningEarliestHour));
+ return d.getTime()>now&&p.date<=DATE_RULES.endDate&&(['Sat','Sun'].includes(p.weekday)||Number(p.hour)>=DATE_RULES.eveningEarliestHour);
 }
 function amount(value){if(typeof value!=='number'||!Number.isFinite(value)||value<0)throw Error('Unknown ticket price');return Math.round(value*100);}
 export function pricedSeats(data,eventId){
@@ -81,7 +81,7 @@ async function jsonGet(url,budget){
  return await r.json();
 }
 async function soho(now,budget){
- const local=londonParts(now);if(local.date>'2026-12-20')return {checked:0,skipped:0,matches:{},expired:true};
+ const local=londonParts(now);if(local.date>DATE_RULES.endDate)return {checked:0,skipped:0,matches:{},checkedDates:[],expired:true};
  const query=new URLSearchParams({requestedTime:`${local.year}/${local.month}/01`,salesChannel:'Web',promoCode:''});
  const calendar=await jsonGet(SOHO+'/api/consumer/events/v2/getbymonth/SPVWF01M?'+query,budget);
  if(!Array.isArray(calendar.events)||!calendar.events.length)throw Error('No public Soho calendar');
@@ -162,10 +162,12 @@ function fmtPence(value){return '£'+(value/100).toFixed(2);}
 async function sweep(env,notify=false){
  if(!env.STATE)throw Error('State storage not configured');
  const now=Date.now();const canNotify=notify&&!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID);const state=await env.STATE.get(STATE_KEY,'json')||{providers:{}};
+ // Disabled providers must neither fetch calendars nor produce alerts/recovery notices.
+ state.providers.young={enabled:false,disabled:true,checked:0,matches:{},returns:{},reason:'Disabled by user on 2026-12-13'};
  if(now-(state.attemptAt||0)<600000)return state; // Prevent public requests multiplying theatre checks.
  state.attemptAt=now;
  const requestBudget={used:0};
- for(const [name,check] of [['soho',soho],['young',young]]){
+ for(const [name,check] of [['soho',soho]]){
   const old=state.providers[name]||{};
   try{
    const result=await check(now,requestBudget);const notices=[];
@@ -183,7 +185,7 @@ async function sweep(env,notify=false){
   }
  }
  if(notify&&!state.announced&&env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID&&Object.values(state.providers).every(p=>!p.error)){
-  await telegram(env,'✅ Бесплатный серверный watcher запущен в Cloudflare. Проверки каждые 15 минут независимо от Mac.\n@sohoplace: 2 билета до £80 каждый, рядом/близко в приоритете.\nEurotrash: изменения по подходящим датам; цена и пара мест требуют ручной проверки.\nДаты декабря: 7, 8, 11, 14, 15, 19 — с 17:00; 12, 13, 20 — любое время. Январь исключён. Билеты не бронируются.');
+  await telegram(env,'✅ Бесплатный серверный watcher запущен в Cloudflare. Проверки каждые 15 минут независимо от Mac.\nWho’s Afraid of Virginia Woolf?: 2 билета до £80 каждый, рядом/близко в приоритете. Все будущие даты до 19 декабря 2026 включительно; будни с 17:00, выходные — любое время.\nEurotrash отключён. Билеты не бронируются.');
   state.announced=true;
  }
  state.updatedAt=new Date().toISOString();
@@ -196,7 +198,7 @@ export default {
   if(request.method!=='GET'||!['/status','/check'].includes(path))return new Response('Theatre watcher. GET /status.',{status:404});
   try{
    const state=path==='/check'?await sweep(env,false):await env.STATE.get(STATE_KEY,'json');
-   return Response.json({platform:'Cloudflare Workers Free',intervalMinutes:15,newShowDateRules:DATE_RULES,telegramConfigured:!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID),state,roh:await rohStatus(env)},{headers:{'Cache-Control':'no-store'}});
+   return Response.json({platform:'Cloudflare Workers Free',intervalMinutes:15,monitoring:MONITORING,newShowDateRules:DATE_RULES,telegramConfigured:!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID),state,roh:await rohStatus(env)},{headers:{'Cache-Control':'no-store'}});
   }catch(error){return Response.json({error:String(error.message||'Check failed')},{status:503});}
  },
  async scheduled(event,env,ctx){

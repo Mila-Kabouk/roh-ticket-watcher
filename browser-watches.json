@@ -11,31 +11,15 @@
       "max_price_per_ticket_gbp": 80,
       "weekday_earliest_hour": 17,
       "weekends_allow_matinees": true,
-      "end_date": "2026-12-20",
-      "scope": "seat map prices and pair availability; proximity preferred, not required",
-      "date_rules": {
-        "evening_only": [
-          "2026-12-07",
-          "2026-12-08",
-          "2026-12-11",
-          "2026-12-14",
-          "2026-12-15",
-          "2026-12-19"
-        ],
-        "any_time": [
-          "2026-12-12",
-          "2026-12-13",
-          "2026-12-20"
-        ],
-        "evening_earliest_hour": 17
-      }
+      "end_date": "2026-12-19",
+      "scope": "seat map prices and pair availability; proximity preferred, not required"
     },
     {
       "slug": "eurotrash-young-vic",
       "provider": "young-vic-calendar",
       "name": "Eurotrash — Young Vic",
       "url": "https://www.youngvic.org/whats-on/eurotrash/",
-      "enabled": true,
+      "enabled": false,
       "quantity": 2,
       "max_price_per_ticket_gbp": 80,
       "weekday_earliest_hour": 17,
