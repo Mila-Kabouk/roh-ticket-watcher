@@ -1,3 +1,4 @@
+import {cherrySweep,CHERRY_RULES} from './cherry.mjs';
 import {rohSweep,rohStatus,ROH_CRON} from './roh.mjs';
 const SOHO='https://ticketing.sohoplace.org';
 const YOUNG='https://www.youngvic.org';
@@ -6,7 +7,7 @@ const YOUNG_EVENT='10601APSKMRRDLKDGKBKNPNLTDRGCSHLR';
 const HEADERS={'User-Agent':'roh-ticket-watcher/2.1 (read-only availability checker)','Accept':'application/json'};
 const STATE_KEY='theatre-state-v1';
 export const DATE_RULES={timezone:'Europe/London',eveningEarliestHour:17,weekendsAllowMatinees:true,allRemainingDates:true,endDate:'2026-12-19',januaryIncluded:false};
-export const MONITORING={soho:true,young:false};
+export const MONITORING={soho:true,young:false,cherry:true};
 const tz=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 
 export function londonParts(value){const parts=Object.fromEntries(tz.formatToParts(new Date(value)).map(x=>[x.type,x.value]));return {...parts,date:`${parts.year}-${parts.month}-${parts.day}`};}
@@ -79,6 +80,15 @@ async function jsonGet(url,budget){
  const r=await fetch(url,{headers:HEADERS,redirect:'manual',signal:AbortSignal.timeout(20000)});
  if(!r.ok||!(r.headers.get('content-type')||'').includes('application/json')){await r.body?.cancel();throw Error(`Public data unavailable: HTTP ${r.status}`);}
  return await r.json();
+}
+async function cherry(now,budget){
+ return cherrySweep(now,async(url,html=false)=>{
+  if(!html)return jsonGet(url,budget);
+  if(++budget.used>42)throw Error('Public request budget reached; check incomplete');
+  const r=await fetch(url,{headers:{...HEADERS,Accept:'text/html'},redirect:'manual',signal:AbortSignal.timeout(20000)});
+  if(!r.ok||!(r.headers.get('content-type')||'').includes('text/html')){await r.body?.cancel();throw Error('Cherry Orchard calendar HTTP '+r.status);}
+  return r.text();
+ });
 }
 async function soho(now,budget){
  const local=londonParts(now);if(local.date>DATE_RULES.endDate)return {checked:0,skipped:0,matches:{},checkedDates:[],expired:true};
@@ -167,20 +177,20 @@ async function sweep(env,notify=false){
  if(now-(state.attemptAt||0)<600000)return state; // Prevent public requests multiplying theatre checks.
  state.attemptAt=now;
  const requestBudget={used:0};
- for(const [name,check] of [['soho',soho]]){
+ for(const [name,check] of [['soho',soho],['cherry',cherry]]){
   const old=state.providers[name]||{};
   try{
    const result=await check(now,requestBudget);const notices=[];
-   for(const [key,m] of Object.entries(result.matches))if(!old.matches?.[key])notices.push(`🎟️ Who’s Afraid of Virginia Woolf?\n${m.date.replace('T',' ')} — Лондон\n${m.pair.seats.map(s=>`${s.key}: ${fmtPence(s.pence)}`).join('\n')}\n${m.pair.proximity}; сумма ${fmtPence(m.pair.total)}\n${m.url}`);
+   for(const [key,m] of Object.entries(result.matches))if(!old.matches?.[key])notices.push(`🎟️ ${name==='cherry'?'The Cherry Orchard':'Who’s Afraid of Virginia Woolf?'}\n${m.date.replace('T',' ')} — Лондон\n${m.pair.seats.map(s=>`${s.key}: ${fmtPence(s.pence)}${s.note?' — '+s.note:''}`).join('\n')}\n${m.pair.proximity}; сумма ${fmtPence(m.pair.total)}\n${m.url}`);
    for(const [key,m] of Object.entries(result.returns||{}))if(!old.returns?.[key])notices.push(`🎭 Eurotrash: изменился статус подходящей даты — проверьте наличие\n${m.date.replace('T',' ')}\nЦена до £80 и наличие двух мест пока НЕ подтверждены — проверьте вручную.\n${m.url}`);
-   if(old.error)notices.push(`✅ Серверная проверка ${name==='soho'?'@sohoplace':'Eurotrash'} восстановлена.`);
+   if(old.error)notices.push(`✅ Серверная проверка ${name==='soho'?'@sohoplace':name==='cherry'?'The Cherry Orchard':'Eurotrash'} восстановлена.`);
    if(canNotify&&notices.length)await telegram(env,notices.join('\n\n'));
    // HTTP previews never consume notification transitions.
    if(canNotify||!notices.length)state.providers[name]={...result,lastSuccess:new Date(now).toISOString()};
    else state.providers[name]={...old,preview:result,lastPreview:new Date(now).toISOString()};
   }catch(error){
    const message=String(error.message||'Check failed').slice(0,250);
-   if(canNotify&&(old.error!==message||!old.healthNotified))await telegram(env,`⚠️ Серверная проверка ${name==='soho'?'@sohoplace':'Eurotrash'} не завершена. Отсутствие билетов не подтверждено.\n${message}`);
+   if(canNotify&&(old.error!==message||!old.healthNotified))await telegram(env,`⚠️ Серверная проверка ${name==='soho'?'@sohoplace':name==='cherry'?'The Cherry Orchard':'Eurotrash'} не завершена. Отсутствие билетов не подтверждено.\n${message}`);
    state.providers[name]={...old,error:message,healthNotified:canNotify,lastAttempt:new Date(now).toISOString()};
   }
  }
@@ -198,7 +208,7 @@ export default {
   if(request.method!=='GET'||!['/status','/check'].includes(path))return new Response('Theatre watcher. GET /status.',{status:404});
   try{
    const state=path==='/check'?await sweep(env,false):await env.STATE.get(STATE_KEY,'json');
-   return Response.json({platform:'Cloudflare Workers Free',intervalMinutes:15,monitoring:MONITORING,newShowDateRules:DATE_RULES,telegramConfigured:!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID),state,roh:await rohStatus(env)},{headers:{'Cache-Control':'no-store'}});
+   return Response.json({platform:'Cloudflare Workers Free',intervalMinutes:15,monitoring:MONITORING,newShowDateRules:DATE_RULES,cherryOrchardRules:CHERRY_RULES,telegramConfigured:!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID),state,roh:await rohStatus(env)},{headers:{'Cache-Control':'no-store'}});
   }catch(error){return Response.json({error:String(error.message||'Check failed')},{status:503});}
  },
  async scheduled(event,env,ctx){

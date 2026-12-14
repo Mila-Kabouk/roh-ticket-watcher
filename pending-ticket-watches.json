@@ -77,13 +77,43 @@
       },
       "booking_allowed": false,
       "monitoring_scope": "two-seat price and proximity checks on public nLiven map"
+    },
+    {
+      "slug": "cherry-orchard-ltd",
+      "name": "The Cherry Orchard",
+      "url": "https://www.londontheatredirect.com/play/the-cherry-orchard-tickets",
+      "monitoring_enabled": true,
+      "quantity": 2,
+      "max_pair_total_gbp": 170,
+      "adjacent_required": true,
+      "dates": [
+        "2026-12-17",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-28",
+        "2026-12-29",
+        "2027-01-02",
+        "2027-01-04",
+        "2027-01-05",
+        "2027-01-06",
+        "2027-01-07",
+        "2027-01-08",
+        "2027-01-09"
+      ],
+      "weekday_earliest_local_start": "17:00",
+      "weekends": "matinee or evening",
+      "timezone": "Europe/London",
+      "booking_allowed": false,
+      "deployment_status": "cloud_active_verified",
+      "last_success": "2026-12-14T13:15:47.060Z",
+      "checked_performances": 14
     }
   ],
   "server_url": "https://theatre-ticket-watcher.ludmila-148.workers.dev/status",
   "interval_minutes": 15,
-  "last_scheduled_check": "2026-12-14T12:45:47.037Z",
+  "last_scheduled_check": "2026-12-14T13:15:47.060Z",
   "telegram_scheduled_delivery_verified": true,
   "local_browser_enabled": false,
-  "cloudflare_version": "b6b79f02",
+  "cloudflare_version": "7c1d204f",
   "deployment_verified_on": "2026-12-14"
 }

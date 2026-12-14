@@ -1,5 +1,18 @@
 # Multi-theatre Ticket Watcher
 
+## Cherry Orchard — active 14 December 2026
+
+Added public London Theatre Direct GET-only calendar/inventory/geometry adapter.
+Two strictly adjacent seats, combined selling prices <= £170. Only 17, 21, 22,
+28, 29 December 2026 and 2, 4, 5, 6, 7, 8, 9 January 2027. Weekdays from
+17:00 London, weekends any time. Fourteen eligible performances verified live;
+Cloudflare version `7c1d204f` verified at the scheduled run starting
+13:15:47 UTC on 14 December and completing at 13:15:49: 14 checks, zero
+matching pairs, no provider errors. Restrictions are included in alerts.
+No seat selection, validation, basket or reservation calls. Existing ROH/Soho
+criteria and Eurotrash disabled state are unchanged. Same free 15-minute cron.
+
+
 ## Active update, 14 December 2026
 
 - Eurotrash is disabled: no calendar, inventory, price or Telegram operations.
