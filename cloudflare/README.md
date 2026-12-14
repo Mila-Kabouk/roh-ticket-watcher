@@ -1,6 +1,6 @@
 # Free cloud theatre watcher
 
-## Requested update, 13 December 2026 — deployment pending Cloudflare sign-in
+## Active update, 14 December 2026
 
 - Eurotrash is disabled: no calendar, inventory, price or Telegram operations.
 - Who's Afraid of Virginia Woolf? watches all future performances through
@@ -11,8 +11,12 @@
   final day, not 9 January: https://sohoplace.org/shows/whos-afraid-of-virginia-woolf-2026/
 - ROH criteria and its free server scheduling are unchanged.
 
-Code and regression tests are prepared. Production still uses the preceding
-configuration until the Cloudflare deployment is completed and verified.
+Published to Cloudflare production on 14 December 2026, version `b6b79f02`.
+The public status endpoint confirms Eurotrash disabled and the all-remaining-date
+Virginia Woolf rules. Regression tests pass. The scheduled sweep at
+12:45:47 UTC on 14 December succeeded: seven eligible Soho performances
+(14–18 December evenings, 19 December matinee and evening), no matching
+pairs, no provider errors; Eurotrash recorded disabled with zero checks.
 The older date restrictions below are historical and superseded by this update.
 
 
