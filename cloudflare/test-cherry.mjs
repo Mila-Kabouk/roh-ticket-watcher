@@ -22,21 +22,4 @@ assert.equal(cherryCalendar(html).length,2);assert.throws(()=>cherryCalendar(htm
 const urls=[];const result=await cherrySweep(now,async(url,isHtml)=>{urls.push(url);return isHtml?html:url.includes('Scheme')?scheme:data;});
 assert.equal(result.checked,1);assert.equal(Object.keys(result.matches).length,1);assert(urls.every(u=>!u.includes('basket')&&!u.includes('Validate')));assert.equal(urls.length,3);
 console.log('Cherry Orchard: date whitelist, weekends, strict adjacency, mixed pair budget, identity, restrictions, no booking passed');
-// Exercise the actual scheduled handler, notification formatting and deduplication.
-const {default:worker}=await import('./worker.mjs');
-Date.now=()=>now;let saved={announced:true,providers:{}},messages=[],work;
-globalThis.fetch=async(url,options={})=>{
- url=String(url);
- if(url.includes('api.telegram.org')){messages.push(JSON.parse(options.body).text);return Response.json({ok:true});}
- assert(!url.includes('baskets')&&!url.includes('Validate'));
- if(url.includes('getbymonth'))return Response.json({events:[{id:1,eventTemplateCode:'SPVWF01M',localDate:'2026-12-15T14:00:00'}]});
- if(url.includes('/play/the-cherry'))return new Response(html,{headers:{'content-type':'text/html'}});
- if(url.includes('GetSeatingPlanScheme'))return Response.json(scheme);
- if(url.includes('seating-plan/availability'))return Response.json(data);
- throw Error('Unexpected endpoint '+url);
-};
-const env={STATE:{async get(){return structuredClone(saved)},async put(k,v){saved=JSON.parse(v)}},TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'test'};
-await worker.scheduled({cron:'*/15 * * * *'},env,{waitUntil:p=>work=p});await work;
-assert.equal(messages.length,1);assert.match(messages[0],/The Cherry Orchard/);assert.match(messages[0],/£158.00/);assert.match(messages[0],/Restricted view/);assert.equal(saved.providers.cherry.checked,1);
-saved.attemptAt=now-700000;await worker.scheduled({cron:'*/15 * * * *'},env,{waitUntil:p=>work=p});await work;assert.equal(messages.length,1,'Unchanged pair must not send again');
-console.log('Scheduled handler: Cherry alert, selling total, restrictions and deduplication passed');
+// Production disable behavior is tested in test.mjs; adapter tests remain for historical correctness.

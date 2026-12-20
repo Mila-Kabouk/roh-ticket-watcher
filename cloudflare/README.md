@@ -1,5 +1,13 @@
 # Free cloud theatre watcher
 
+## 20 December 2026 — Cherry Orchard disable pending publication
+
+User cancelled this watch. Code disables all Cherry Orchard public requests and
+ticket/health/recovery alerts, including saved historical errors. Cloudflare sign-in
+is required to publish this prepared change. Earlier active descriptions below
+are historical. ROH and other providers are unchanged.
+
+
 ## Cherry Orchard — active 14 December 2026
 
 Added public London Theatre Direct GET-only calendar/inventory/geometry adapter.

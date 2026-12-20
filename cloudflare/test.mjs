@@ -78,18 +78,21 @@ console.log('Eurotrash public API, complete dates, price/access exclusions and F
 let disabledCalls=0,disabledSaved,disabledWork;
 globalThis.fetch=async url=>{
  disabledCalls++;
- if(String(url).includes('/play/the-cherry-orchard-tickets'))return new Response('React.createElement(LTD.EventDetail, '+JSON.stringify({eventId:6178,eventName:'The Cherry Orchard',venueUrlId:'harold-pinter-theatre-london',bookingCalendarData:{performances:[{performanceId:780963,performanceDate:'2027-01-06T14:30:00'}]}})+'), document.getElementById',{headers:{'content-type':'text/html'}});
  assert(String(url).includes('getbymonth'),'No Eurotrash requests or Telegram messages for disabled historical state');
  return Response.json({events:[{id:999,eventTemplateCode:'SPVWF01M',localDate:'2026-12-08T13:00:00'}]});
 };
 const disabledEnv={TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'test',STATE:{
- async get(){return {attemptAt:now-700000,announced:true,providers:{young:{error:'old provider error',returns:{old:{date:'2026-12-14T19:30:00'}}}}};},
+ async get(){return {attemptAt:now-700000,announced:true,providers:{young:{error:'old provider error',returns:{old:{date:'2026-12-14T19:30:00'}}},cherry:{error:'old error',matches:{old:{date:'2027-01-02T19:30:00'}}}}};},
  async put(_,value){disabledSaved=JSON.parse(value);}
 }};
 await worker.scheduled({cron:'*/15 * * * *'},disabledEnv,{waitUntil:p=>{disabledWork=p;}});
 await disabledWork;
-assert.equal(disabledCalls,2);
+assert.equal(disabledCalls,1);
 assert.equal(disabledSaved.providers.young.disabled,true);
 assert.equal(disabledSaved.providers.young.error,undefined);
 assert.equal(disabledSaved.providers.soho.checked,0);
 console.log('Eurotrash disable suppresses all requests and historical alerts; full-run Soho dates passed.');
+
+assert.equal(disabledSaved.providers.cherry.disabled,true);
+assert.equal(disabledSaved.providers.cherry.checked,0);
+assert.equal(disabledSaved.providers.cherry.error,undefined);

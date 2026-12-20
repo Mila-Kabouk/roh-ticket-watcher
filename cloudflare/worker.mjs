@@ -7,7 +7,7 @@ const YOUNG_EVENT='10601APSKMRRDLKDGKBKNPNLTDRGCSHLR';
 const HEADERS={'User-Agent':'roh-ticket-watcher/2.1 (read-only availability checker)','Accept':'application/json'};
 const STATE_KEY='theatre-state-v1';
 export const DATE_RULES={timezone:'Europe/London',eveningEarliestHour:17,weekendsAllowMatinees:true,allRemainingDates:true,endDate:'2026-12-19',januaryIncluded:false};
-export const MONITORING={soho:true,young:false,cherry:true};
+export const MONITORING={soho:true,young:false,cherry:false};
 const tz=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 
 export function londonParts(value){const parts=Object.fromEntries(tz.formatToParts(new Date(value)).map(x=>[x.type,x.value]));return {...parts,date:`${parts.year}-${parts.month}-${parts.day}`};}
@@ -173,11 +173,12 @@ async function sweep(env,notify=false){
  if(!env.STATE)throw Error('State storage not configured');
  const now=Date.now();const canNotify=notify&&!!(env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID);const state=await env.STATE.get(STATE_KEY,'json')||{providers:{}};
  // Disabled providers must neither fetch calendars nor produce alerts/recovery notices.
+ state.providers.cherry={enabled:false,disabled:true,checked:0,matches:{},reason:'Disabled by user on 2026-12-20'};
  state.providers.young={enabled:false,disabled:true,checked:0,matches:{},returns:{},reason:'Disabled by user on 2026-12-13'};
  if(now-(state.attemptAt||0)<600000)return state; // Prevent public requests multiplying theatre checks.
  state.attemptAt=now;
  const requestBudget={used:0};
- for(const [name,check] of [['soho',soho],['cherry',cherry]]){
+ for(const [name,check] of [['soho',soho]]){
   const old=state.providers[name]||{};
   try{
    const result=await check(now,requestBudget);const notices=[];

@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-12-14",
+  "updated_on": "2026-12-20",
   "purpose": "Requested criteria implemented by Cloudflare Workers Free; see cloudflare/README.md for provider limitations.",
-  "status": "cloud_active_verified",
-  "blocker": null,
+  "status": "cloud_update_pending",
+  "blocker": "Cloudflare sign-in required to deploy Cherry Orchard disable",
   "requests": [
     {
       "slug": "eurotrash-young-vic",
@@ -82,7 +82,7 @@
       "slug": "cherry-orchard-ltd",
       "name": "The Cherry Orchard",
       "url": "https://www.londontheatredirect.com/play/the-cherry-orchard-tickets",
-      "monitoring_enabled": true,
+      "monitoring_enabled": false,
       "quantity": 2,
       "max_pair_total_gbp": 170,
       "adjacent_required": true,
@@ -104,7 +104,7 @@
       "weekends": "matinee or evening",
       "timezone": "Europe/London",
       "booking_allowed": false,
-      "deployment_status": "cloud_active_verified",
+      "deployment_status": "disable_prepared_pending_cloudflare_login",
       "last_success": "2026-12-14T13:15:47.060Z",
       "checked_performances": 14
     }
